@@ -1,0 +1,1647 @@
+/**
+ * ============================================================================
+ * SEPARAÇÃO PDF — INTERFACE NO PADRÃO VISUAL DO BUSCASKU
+ * - Cards, cores, tema escuro/claro e modal idênticos ao BuscaSKU
+ * - 1 toque abre Foto Ampliada com botão/aba de QR Code
+ * - 2 toques marca/desmarca "Escolhido" e envia para o fim da lista (localStorage)
+ * ============================================================================
+ */
+(function () {
+  "use strict";
+
+  const STORAGE_THEME_KEY = "cent_sku_theme_v1";
+  const STORAGE_CHOSEN_KEY = "bp-ch";
+  const STORAGE_RUPTURE_KEY = "bp-rup";
+  const IDB_NAME = "buscasku_pdf_history_v1";
+  const IDB_STORE = "pdfs";
+  const MAX_HISTORY_ITEMS = 15;
+
+  const STOP = new Set(
+    "de da do das dos para pra com e o a um uma tamanho tam cod codigo".split(" ")
+  );
+  const ALIAS = {
+    camisa: ["camiseta"],
+    camiseta: ["camisa"],
+    bermuda: ["shorts", "short"],
+    shorts: ["bermuda"],
+    short: ["shorts", "bermuda"],
+    chinelo: ["slide"],
+    slide: ["chinelo"],
+    tenis: ["calcados"],
+    calcado: ["calcados"],
+    feminino: ["feminina"],
+    masculino: ["masculina"],
+    kids: ["infantil"],
+    jaqueta: ["casaco"],
+    meia: ["meias"],
+    luva: ["luvas"],
+  };
+
+  const GR = [
+    ["", "Todos"],
+    ["Vestuário", "Vestuário"],
+    ["Calçados", "Calçados"],
+    ["Acessórios", "Acessórios"],
+  ];
+
+  const norm = (s) =>
+    String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+
+  const toks = (s) =>
+    norm(s)
+      .replace(/([a-z])(\d)/g, "$1 $2")
+      .replace(/(\d)([a-z])/g, "$1 $2")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .split(" ")
+      .filter(Boolean);
+
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/"/g, "&quot;");
+
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+
+  const SIZE_COLOR_CLASS = {
+    PP: "sep-size-pp",
+    P: "sep-size-p",
+    M: "sep-size-m",
+    G: "sep-size-g",
+    GG: "sep-size-gg",
+    XGG: "sep-size-xgg",
+  };
+
+  function getSizeColorClass(size) {
+    const key = String(size || "").trim().toUpperCase();
+    return SIZE_COLOR_CLASS[key] || "";
+  }
+
+  const $ = (sel) => document.querySelector(sel);
+
+  let D = [];
+  let IM = [];
+  let metaStats = null;
+  let activePdfId = null;
+  let historyCache = [];
+  let G = "";
+  let B = "";
+  let onlyPending = false;
+  let isFiltersOpen = true;
+  let list = [];
+  let cur = 0;
+  let activeModalTab = "photo";
+  let brands = [];
+  let CH = new Set();
+  let RUP = new Set();
+  let toastTimer = null;
+  let scanStream = null;
+  let scanRafId = null;
+  let html5Scanner = null;
+  let lastScannedCode = "";
+  let lastScannedAt = 0;
+
+  // Índice rápido do catálogo BuscaSKU (11 chars -> SKU completo 12 dígitos + EAN completo)
+  const catalogBy11 = new Map();
+  (function buildCatalogLookup() {
+    const cat = window.__CATALOGO_UNIFICADO__;
+    if (!cat || !Array.isArray(cat.items)) return;
+    for (let i = 0; i < cat.items.length; i++) {
+      const row = cat.items[i];
+      const code = String(row[0] || "").trim().toUpperCase();
+      if (code.length >= 11) {
+        catalogBy11.set(code.slice(0, 11), {
+          fullSku: code,
+          ean: row[9] ? String(row[9]).trim() : "",
+        });
+      }
+    }
+  })();
+
+  function enrichItemWithCatalog(e) {
+    const c11 = String(e.f || "").replace(/\s+/g, "").toUpperCase();
+    const hit = catalogBy11.get(c11);
+    e.skuFull = hit ? hit.fullSku : c11 || e.k;
+    e.eanFull = hit && hit.ean ? hit.ean : e.e;
+    e.inCatalog = Boolean(hit);
+  }
+
+  try {
+    CH = new Set(JSON.parse(localStorage.getItem(STORAGE_CHOSEN_KEY) || "[]"));
+  } catch (_e) {}
+
+  try {
+    RUP = new Set(JSON.parse(localStorage.getItem(STORAGE_RUPTURE_KEY) || "[]"));
+  } catch (_e) {}
+
+  function saveCH() {
+    try {
+      localStorage.setItem(STORAGE_CHOSEN_KEY, JSON.stringify([...CH]));
+    } catch (_e) {}
+  }
+
+  function saveRUP() {
+    try {
+      localStorage.setItem(STORAGE_RUPTURE_KEY, JSON.stringify([...RUP]));
+    } catch (_e) {}
+  }
+
+  function showToast(msg) {
+    const el = $("#sep-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    el.classList.add("is-visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove("is-visible");
+      setTimeout(() => {
+        el.hidden = true;
+      }, 200);
+    }, 2000);
+  }
+
+  function prepareIndex(items) {
+    items.forEach((e) => {
+      enrichItemWithCatalog(e);
+      const nw = toks(e.n);
+      e.W = nw.map((w) => [w, 1]);
+      toks(e.b).forEach((w) => e.W.push([w, 0.9]));
+      toks(e.s).forEach((w) => e.W.push([w, 0.9]));
+      toks(e.c).forEach((w) => e.W.push([w, 0.6]));
+      toks(e.g).forEach((w) => e.W.push([w, 0.5]));
+      for (let i = 0; i < nw.length - 1; i++) {
+        e.W.push([nw[i] + nw[i + 1], 0.8]);
+      }
+      const ordersStr = Array.isArray(e.p) ? e.p.join("") : "";
+      e.code = (e.skuFull + e.f + e.eanFull + e.e + ordersStr).replace(/\s/g, "").toUpperCase();
+      e.nwc = nw.length;
+      e.txt = " " + nw.join(" ") + " ";
+    });
+  }
+
+  function dl(a, b) {
+    const m = a.length;
+    const n = b.length;
+    let p2 = null;
+    let p = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const c = [i];
+      for (let j = 1; j <= n; j++) {
+        let v = Math.min(
+          p[j] + 1,
+          c[j - 1] + 1,
+          p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+        );
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          v = Math.min(v, p2[j - 2] + 1);
+        }
+        c[j] = v;
+      }
+      p2 = p;
+      p = c;
+    }
+    return p[n];
+  }
+
+  function ts(t, last, W) {
+    const num = /^\d+$/.test(t);
+    const pre = t.length >= 3 || (last && t.length >= 2);
+    let best = 0;
+    for (const [w, wt] of W) {
+      let s = 0;
+      if (w === t) s = 10;
+      else if (pre && w.startsWith(t)) s = 8 - Math.min(1.5, (w.length - t.length) * 0.1);
+      else if (!num && w.length >= 4 && t.length > w.length && t.startsWith(w)) s = 6.5;
+      else if (!num && t.length >= 3 && w.includes(t)) s = 4;
+      if (s * wt > best) best = s * wt;
+    }
+    if (best < 6) {
+      for (const a of ALIAS[t] || []) {
+        for (const [w, wt] of W) {
+          if ((w === a || (a.length >= 3 && w.startsWith(a))) && 6 * wt > best) {
+            best = 6 * wt;
+          }
+        }
+      }
+    }
+    if (!best && !num && t.length >= 4) {
+      const L = t.length;
+      const tol = L >= 8 ? 2 : 1;
+      for (const [w, wt] of W) {
+        if (/\d/.test(w)) continue;
+        let d = 9;
+        if (Math.abs(w.length - L) <= tol) d = dl(t, w);
+        if (last && w.length > L) d = Math.min(d, dl(t, w.slice(0, L)));
+        if (d <= tol && 3 * wt > best) best = 3 * wt;
+      }
+    }
+    return best;
+  }
+
+  const qt = (q) => toks(q).filter((x) => !STOP.has(x));
+
+  function search(q) {
+    const t = qt(q);
+    const n = t.length;
+    if (!n) return { items: D.slice(), nFull: D.length };
+
+    const tr = /\s$/.test(q);
+    const qn = norm(q).replace(/[^a-z0-9]/g, "").toUpperCase();
+    const qs = " " + t.join(" ");
+    const f = [];
+    const p = [];
+
+    for (const e of D) {
+      if (qn.length >= 4 && e.code.includes(qn)) {
+        f.push([100 - (e.code.startsWith(qn) ? 0 : 5), e]);
+        continue;
+      }
+      let tot = 0;
+      let miss = 0;
+      for (let i = 0; i < n; i++) {
+        const s = ts(t[i], i === n - 1 && !tr, e.W);
+        if (s) tot += s;
+        else miss++;
+      }
+      if (miss > 1 || (miss && n < 2) || miss === n) continue;
+      let sc = tot - miss * 6 - e.nwc * 0.15;
+      if (e.txt.includes(qs)) sc += 6;
+      (miss ? p : f).push([sc, e]);
+    }
+    f.sort((a, b) => b[0] - a[0]);
+    p.sort((a, b) => b[0] - a[0]);
+    const fi = f.map((x) => x[1]);
+    return {
+      items: fi.concat(f.length < 12 ? p.slice(0, 12).map((x) => x[1]) : []),
+      nFull: fi.length,
+    };
+  }
+
+  function hl(s, T) {
+    return s
+      .split(/(\s+)/)
+      .map((w) => {
+        if (!w.trim()) return w;
+        const x = norm(w).replace(/[^a-z0-9]/g, "");
+        const on =
+          x &&
+          T.some((t) =>
+            t.length < 3
+              ? x === t
+              : x.startsWith(t) || x.includes(t) || (x.length >= 4 && t.startsWith(x))
+          );
+        return on ? "<mark>" + esc(w) + "</mark>" : esc(w);
+      })
+      .join("");
+  }
+
+  function chips() {
+    $("#ch").innerHTML =
+      GR.map(
+        ([v, l]) =>
+          `<button type="button" data-g="${v}" class="sep-chip${G === v ? " on" : ""}">${l}</button>`
+      ).join("") +
+      '<span class="sep-chip-sep" aria-hidden="true"></span>' +
+      brands
+        .map(
+          (b) =>
+            `<button type="button" data-b="${esc(b)}" class="sep-chip${B === b ? " on" : ""}">${esc(b)}</button>`
+        )
+        .join("");
+  }
+
+  const CENTAURO_IMG_BASE = "https://imgcentauro-a.akamaihd.net/768x768/";
+
+  function getCdnFallbackList(e) {
+    const compact = String(e.f || e.k || "").replace(/\s+/g, "").toUpperCase();
+    const base8 = compact.slice(0, 8);
+    const base6 = String(e.k || compact.slice(0, 6)).toUpperCase();
+    const urls = [];
+    if (base8.length === 8) {
+      urls.push(`${CENTAURO_IMG_BASE}${base8}.jpg`);
+      urls.push(`${CENTAURO_IMG_BASE}${base8}A1.jpg`);
+    }
+    if (base6.length === 6) {
+      urls.push(`${CENTAURO_IMG_BASE}${base6}.jpg`);
+    }
+    return urls;
+  }
+
+  function renderProductImgHtml(e, className) {
+    const pdfSrc = e.i >= 0 && IM[e.i] ? IM[e.i] : "";
+    if (pdfSrc) {
+      return `<img class="${className}" src="${pdfSrc}" alt="${esc(e.n)}" loading="lazy" />`;
+    }
+    const urls = getCdnFallbackList(e);
+    if (!urls.length) {
+      return `<div class="no-image-placeholder"><span>sem foto</span></div>`;
+    }
+    const rest = urls.slice(1).join("|");
+    return `<img class="${className}" src="${urls[0]}" data-fallbacks="${esc(rest)}" alt="${esc(e.n)}" loading="lazy" referrerpolicy="no-referrer" />`;
+  }
+
+  // Fallback em cascata para fotos puxadas da CDN da Centauro quando faltam no PDF
+  document.addEventListener(
+    "error",
+    (ev) => {
+      const img = ev.target;
+      if (!img || img.tagName !== "IMG" || !img.dataset || img.dataset.fallbacks === undefined) {
+        return;
+      }
+      const remaining = img.dataset.fallbacks ? img.dataset.fallbacks.split("|").filter(Boolean) : [];
+      if (remaining.length > 0) {
+        const nextUrl = remaining.shift();
+        img.dataset.fallbacks = remaining.join("|");
+        img.src = nextUrl;
+      } else {
+        const box = img.parentElement;
+        if (box) {
+          box.classList.add("no-image");
+          img.replaceWith(
+            Object.assign(document.createElement("div"), {
+              className: "no-image-placeholder",
+              innerHTML: "<span>sem foto</span>",
+            })
+          );
+        }
+      }
+    },
+    true
+  );
+
+  function updateProgressBar() {
+    const wrap = $("#sep-progress-wrap");
+    if (!wrap) return;
+    if (!D.length) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    const total = D.length;
+    const chosenCount = D.filter((e) => CH.has(e.f)).length;
+    const pct = total ? Math.round((chosenCount / total) * 100) : 0;
+
+    $("#sep-progress-text").textContent = `${chosenCount}/${total} · ${pct}%`;
+    $("#sep-progress-fill").style.width = `${pct}%`;
+
+    const pendingBtn = $("#only-pending-btn");
+    if (pendingBtn) {
+      pendingBtn.classList.toggle("on", onlyPending);
+      pendingBtn.setAttribute("aria-pressed", String(onlyPending));
+    }
+
+    const filterDot = $("#sep-filter-dot");
+    if (filterDot) {
+      filterDot.hidden = !G && !B;
+    }
+  }
+
+  function render() {
+    if (!D.length) return;
+    updateProgressBar();
+
+    const q = $("#q").value;
+    const r = search(q);
+    const T = qt(q);
+    T.slice().forEach((x) => (ALIAS[x] || []).forEach((a) => T.push(a)));
+
+    const ok = (e) => (!G || e.g === G) && (!B || e.b === B);
+    const fl = r.items.filter(ok);
+    const isF = (e) => r.items.indexOf(e) < r.nFull;
+
+    // Pendentes e Escolhidos
+    const fa = fl.filter((e) => isF(e) && !CH.has(e.f));
+    const pa = fl.filter((e) => !isF(e) && !CH.has(e.f));
+    const ca = onlyPending ? [] : fl.filter((e) => CH.has(e.f));
+
+    list = [...fa, ...pa, ...ca];
+    const nf = fa.length;
+    const np = nf + pa.length;
+
+    $("#cl").hidden = !q;
+
+    let h = "";
+    if (!list.length) {
+      h = `<div class="sep-empty-msg">${
+        onlyPending
+          ? "Tudo separado nesta seleção! 🎉"
+          : `Nenhum produto encontrado${
+              q.trim() ? " para “" + esc(q.trim()) + "”" : ""
+            }.<br>Tente menos palavras ou digite o código.`
+      }${
+        G || B || onlyPending
+          ? '<br><button type="button" data-a="clr">Limpar filtros</button>'
+          : ""
+      }</div>`;
+    }
+
+    list.forEach((e, i) => {
+      if (i === np && ca.length > 0) {
+        h += `<div class="sep-section-divider"><span>✓ Escolhidos (${ca.length})</span><button type="button" data-a="unch">Desmarcar todos</button></div>`;
+      }
+      if (i === nf && q.trim() && nf < np) {
+        h += `<div class="sep-section-divider"><span>${
+          nf
+            ? "Parecidos (faltou alguma palavra)"
+            : "Nenhum resultado exato — mais parecidos:"
+        }</span></div>`;
+      }
+
+      const isChosen = CH.has(e.f);
+      const firstOrder = Array.isArray(e.p) && e.p.length ? e.p[0] : "";
+      const extraOrders = Array.isArray(e.p) && e.p.length > 1 ? ` +${e.p.length - 1}` : "";
+
+      h += `
+        <article class="product-card sep-card${isChosen ? " dn" : ""}" data-i="${i}">
+          <div class="card-top-section">
+            <div class="card-image-box" tabindex="0" role="button" title="Toque para abrir Foto e QR Code">
+              ${renderProductImgHtml(e, "card-img")}
+              ${e.q > 1 ? `<span class="sep-qty-badge">×${e.q}</span>` : ""}
+              <button
+                type="button"
+                class="sep-corner-check${isChosen ? " is-checked" : ""}"
+                data-check="${i}"
+                title="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
+                aria-label="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
+                aria-pressed="${isChosen ? "true" : "false"}"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </button>
+              <span class="qr-hover-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="3" height="3"></rect>
+                  <line x1="21" y1="14" x2="21" y2="14.01"></line>
+                  <line x1="21" y1="21" x2="21" y2="21.01"></line>
+                  <line x1="14" y1="21" x2="17" y2="21"></line>
+                </svg>
+                <span>QR</span>
+              </span>
+            </div>
+            <div class="card-info-col">
+              <div class="card-meta-top-row">
+                <div class="card-badges-wrap">
+                  <span class="publico-tag sep-brand-badge">${esc(e.b)}</span>
+                  <span class="category-inline-tag">${esc(e.g)}</span>
+                </div>
+              </div>
+              <h2 class="product-name">${hl(e.n, T)}</h2>
+              <div class="card-details-lines">
+                <div class="detail-line"><span class="detail-label">Tam.:</span> <span class="detail-value">${
+                  getSizeColorClass(e.s)
+                    ? `<span class="sep-size-badge ${getSizeColorClass(e.s)}">${esc(e.s)}</span>`
+                    : esc(e.s)
+                }${e.q > 1 ? ` · ×${e.q}` : ""}</span></div>
+                <div class="detail-line"><span class="detail-label">Cor:</span> <span class="detail-value">${esc(cap(e.c))}</span></div>
+                ${firstOrder ? `<div class="sep-card-pedido">Ped. ${esc(firstOrder)}${extraOrders}</div>` : ""}
+              </div>
+            </div>
+          </div>
+          <div class="card-bottom-section">
+            <button type="button" class="sku-copy-btn" data-copy-sku="${esc(e.skuFull)}" title="Toque para copiar o código completo">
+              <span class="sku-code-wrap">
+                <span class="sku-label-tiny">Código / SKU</span>
+                <span class="sku-value">${esc(e.skuFull)}</span>
+              </span>
+              <span class="sku-action-hint" data-default-label="Copiar">Copiar</span>
+            </button>
+          </div>
+        </article>
+      `;
+    });
+
+    $("#g").innerHTML = h;
+    chips();
+  }
+
+  function setModalTab(tab) {
+    activeModalTab = tab;
+    const isQr = tab === "qr";
+    $("#dm-photo-panel").hidden = isQr;
+    $("#dm-qr-panel").hidden = !isQr;
+    $("#dm-tab-photo").classList.toggle("is-active", !isQr);
+    $("#dm-tab-photo").setAttribute("aria-selected", String(!isQr));
+    $("#dm-tab-qr").classList.toggle("is-active", isQr);
+    $("#dm-tab-qr").setAttribute("aria-selected", String(isQr));
+    $("#dm-toggle-qr-label").textContent = isQr ? "Ver Foto" : "Ver QR Code";
+  }
+
+  function show(i, initialTab) {
+    if (!list.length) return;
+    cur = (i + list.length) % list.length;
+    const e = list[cur];
+    const imgSrc = e.i >= 0 && IM[e.i] ? IM[e.i] : "";
+    const isChosen = CH.has(e.f);
+    const fullCompact = e.skuFull || e.f.replace(/\s+/g, "");
+
+    $("#dm-counter").textContent = `${cur + 1} de ${list.length}`;
+
+    // Foto ampliada (com fallback automático por SKU caso faltou no PDF)
+    $("#dm-photo-box").innerHTML = renderProductImgHtml(e, "");
+
+    // QR Code offline via QRCodeGenerator (com SKU completo de 12 dígitos!)
+    if (window.QRCodeGenerator) {
+      $("#dm-qr-box").innerHTML = window.QRCodeGenerator.toSVGString(fullCompact, 4);
+    }
+
+    $("#dm-sku-code").textContent = fullCompact;
+    $("#dm-sku-hint").textContent = "Copiar";
+    $("#dm-brand").textContent = e.b;
+    const sizePillEl = $("#dm-size");
+    const sizeColorCls = getSizeColorClass(e.s);
+    sizePillEl.className = "sep-size-pill" + (sizeColorCls ? " " + sizeColorCls : "");
+    sizePillEl.textContent = `Tam. ${e.s}`;
+
+    const qtyEl = $("#dm-qty");
+    if (e.q > 1) {
+      qtyEl.textContent = `Qtd ×${e.q}`;
+      qtyEl.hidden = false;
+    } else {
+      qtyEl.hidden = true;
+    }
+
+    $("#dm-title").textContent = e.n;
+    const eanDisplay = e.eanFull && e.eanFull !== "—" ? e.eanFull : "";
+    $("#dm-meta").textContent = `${cap(e.c)} • ${e.g}${eanDisplay ? ` • EAN ${eanDisplay}` : ""}`;
+
+    const ordersEl = $("#dm-orders");
+    if (ordersEl) {
+      if (Array.isArray(e.p) && e.p.length) {
+        ordersEl.textContent = `Pedido${e.p.length > 1 ? "s" : ""}: ${e.p.join(" · ")}`;
+        ordersEl.hidden = false;
+      } else {
+        ordersEl.hidden = true;
+      }
+    }
+
+    const chosenBtn = $("#dm-chosen-btn");
+    chosenBtn.classList.toggle("sep-chosen-done", isChosen);
+    $("#dm-chosen-label").textContent = isChosen ? "✓ Escolhido" : "Marcar escolhido";
+
+    const isRup = RUP.has(e.f) && !isChosen;
+    const rupBtn = $("#dm-rupture-btn");
+    if (rupBtn) {
+      rupBtn.classList.toggle("is-active", isRup);
+      $("#dm-rupture-label").textContent = isRup ? "⚠ Em ruptura" : "Ruptura / Falta";
+    }
+
+    $("#dm-catalog-link").setAttribute("href", `./index.html?q=${encodeURIComponent(fullCompact)}`);
+
+    // Sempre abre na Foto por padrão (ou mantém a aba solicitada)
+    setModalTab(initialTab || "photo");
+
+    $("#dm").hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function closeDetail() {
+    $("#dm").hidden = true;
+    document.body.classList.remove("modal-open");
+  }
+
+  let lt = 0;
+  let li = null;
+  let tm = null;
+
+  function pulseProgressBar() {
+    const slim = document.querySelector(".sep-progress-slim");
+    if (!slim) return;
+    slim.classList.remove("is-pulsing");
+    void slim.offsetWidth;
+    slim.classList.add("is-pulsing");
+    setTimeout(() => slim.classList.remove("is-pulsing"), 340);
+  }
+
+  function toggleChosen(e, cardEl) {
+    const added = !CH.has(e.f);
+    if (added) {
+      CH.add(e.f);
+      if (RUP.has(e.f)) {
+        RUP.delete(e.f);
+        saveRUP();
+      }
+      try {
+        if (navigator.vibrate) navigator.vibrate(40);
+      } catch (_v) {}
+    } else {
+      CH.delete(e.f);
+    }
+    saveCH();
+
+    const finishRender = () => {
+      render();
+      if (added) pulseProgressBar();
+      showToast(added ? "✓ Marcado como escolhido" : "Removido dos escolhidos");
+      if (!$("#dm").hidden) {
+        const nextIdx = list.indexOf(e);
+        if (nextIdx >= 0) show(nextIdx, activeModalTab);
+        else closeDetail();
+      }
+    };
+
+    // Anima o card (pop + ripple + brilho verde) antes de mover para o fim da lista
+    if (added && cardEl && $("#dm").hidden) {
+      cardEl.classList.add("is-just-chosen");
+      updateProgressBar();
+      pulseProgressBar();
+      setTimeout(finishRender, 270);
+    } else {
+      finishRender();
+    }
+  }
+
+  function toggleRupture(e) {
+    const added = !RUP.has(e.f);
+    if (added) {
+      RUP.add(e.f);
+      if (CH.has(e.f)) {
+        CH.delete(e.f);
+        saveCH();
+      }
+      try {
+        if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+      } catch (_v) {}
+    } else {
+      RUP.delete(e.f);
+    }
+    saveRUP();
+    render();
+    showToast(added ? "⚠ Marcado como falta/ruptura" : "Removido das rupturas");
+    if (!$("#dm").hidden) {
+      const nextIdx = list.indexOf(e);
+      if (nextIdx >= 0) show(nextIdx, activeModalTab);
+    }
+  }
+
+  function copyRupturesToWhatsApp() {
+    const rups = D.filter((e) => RUP.has(e.f) && !CH.has(e.f));
+    if (!rups.length) {
+      showToast("Nenhuma ruptura marcada");
+      return;
+    }
+    const header = `⚠ *Rupturas / Faltas*${metaStats && metaStats.name ? ` (${metaStats.name})` : ""} — ${rups.length} item${rups.length > 1 ? "ns" : ""}:`;
+    const lines = rups.map((e, idx) => {
+      const ped = Array.isArray(e.p) && e.p.length ? ` | Ped: ${e.p.join(", ")}` : "";
+      const qty = e.q > 1 ? ` (×${e.q})` : "";
+      return `${idx + 1}. *${e.skuFull}* — ${e.n} | Tam: *${e.s}* | Cor: ${cap(e.c)}${qty}${ped}`;
+    });
+    const text = header + "\n\n" + lines.join("\n");
+    try {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(`Lista de ${rups.length} falta(s) copiada p/ WhatsApp!`),
+        () => showToast("Não foi possível copiar automaticamente")
+      );
+    } catch (_err) {
+      showToast("Não foi possível copiar automaticamente");
+    }
+  }
+
+  function tap(i, cardEl) {
+    const e = list[i];
+    if (!e) return;
+    const now = Date.now();
+    clearTimeout(tm);
+    if (li === e.f && now - lt < 320) {
+      li = null;
+      toggleChosen(e, cardEl);
+      return;
+    }
+    li = e.f;
+    lt = now;
+    tm = setTimeout(() => {
+      li = null;
+      show(i, "photo");
+    }, 320);
+  }
+
+  async function handlePdfFile(file) {
+    if (!file) return;
+    const loadingBar = $("#loading-bar");
+    const loadingText = $("#loading-text");
+    const warnBanner = $("#warn-banner");
+
+    warnBanner.hidden = true;
+    loadingBar.hidden = false;
+    loadingText.textContent = `Lendo ${file.name}...`;
+
+    try {
+      const result = await window.LinxPdfParser.parseLinxPdf(file, ({ page, totalPages }) => {
+        loadingText.textContent = `Lendo página ${page} de ${totalPages}...`;
+      });
+
+      const record = {
+        id: buildPdfId(file.name, result),
+        name: file.name,
+        savedAt: Date.now(),
+        pdfDateTime: result.pdfDateTime || "",
+        items: result.items.map(stripIndexFields),
+        images: result.images,
+        rawRowCount: result.rawRowCount,
+        rawImageCount: result.rawImageCount,
+        mismatch: result.mismatch,
+        alignedByPosition: result.alignedByPosition,
+        missingPhotoCount: result.missingPhotoCount,
+        pageCount: result.pageCount,
+      };
+
+      applyLoadedRecord(record, true);
+      await savePdfToHistory(record);
+      await refreshHistoryUI();
+    } catch (err) {
+      console.error("Erro ao ler PDF:", err);
+      warnBanner.textContent = `Erro ao ler o PDF: ${err.message || err}`;
+      warnBanner.hidden = false;
+    } finally {
+      loadingBar.hidden = true;
+      $("#pdf-file-input").value = "";
+    }
+  }
+
+  function stripIndexFields(item) {
+    return {
+      n: item.n,
+      b: item.b,
+      g: item.g,
+      c: item.c,
+      s: item.s,
+      k: item.k,
+      f: item.f,
+      e: item.e,
+      p: Array.isArray(item.p) ? item.p.slice() : [],
+      q: item.q,
+      i: item.i,
+    };
+  }
+
+  function buildPdfId(fileName, result) {
+    const firstCode = result.items[0] ? result.items[0].f : "empty";
+    return `${fileName}__${result.rawRowCount}__${firstCode}`;
+  }
+
+  function applyLoadedRecord(record, showLoadedToast) {
+    const warnBanner = $("#warn-banner");
+    warnBanner.hidden = true;
+
+    activePdfId = record.id;
+    D = record.items.map((item) => ({ ...item }));
+    IM = record.images || [];
+    metaStats = {
+      name: record.name,
+      pdfDateTime: record.pdfDateTime || "",
+      rawRowCount: record.rawRowCount,
+      rawImageCount: record.rawImageCount,
+      mismatch: record.mismatch,
+      pageCount: record.pageCount,
+    };
+
+    const dtEl = $("#sep-pdf-datetime");
+    if (dtEl) {
+      dtEl.textContent = record.pdfDateTime
+        ? `Lista: ${record.pdfDateTime}`
+        : `${record.name} · ${formatSavedDate(record.savedAt)}`;
+    }
+    prepareIndex(D);
+
+    G = "";
+    B = "";
+    brands = [...new Set(D.map((e) => e.b))].sort(
+      (a, b) =>
+        D.filter((e) => e.b === b).length - D.filter((e) => e.b === a).length ||
+        a.localeCompare(b)
+    );
+
+    $("#empty-dropzone").hidden = true;
+    const homeHist = $("#home-history-section");
+    if (homeHist) homeHist.hidden = true;
+    $("#search-wrap").hidden = false;
+    const drawer = $("#sep-filters-drawer");
+    if (drawer) {
+      drawer.hidden = false;
+      drawer.classList.toggle("is-open", isFiltersOpen);
+    }
+    $("#q").value = "";
+
+    if (D.length === 0) {
+      warnBanner.textContent =
+        "Nenhum produto no padrão de lista de separação do Linx foi encontrado neste PDF.";
+      warnBanner.hidden = false;
+    } else if (showLoadedToast) {
+      showToast(`${record.name}: ${D.length} produtos carregados!`);
+    }
+
+    render();
+  }
+
+  // =========================================================================
+  // HISTÓRICO DE PDFs ANEXADOS (INDEXEDDB 100% LOCAL NO NAVEGADOR)
+  // =========================================================================
+  function openHistoryDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("IndexedDB indisponível"));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: "id" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function savePdfToHistory(record) {
+    try {
+      const db = await openHistoryDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+
+      // Mantém no máximo MAX_HISTORY_ITEMS arquivos mais recentes
+      const all = await getAllHistorySummaries(db);
+      if (all.length > MAX_HISTORY_ITEMS) {
+        const toRemove = all.slice(MAX_HISTORY_ITEMS);
+        await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          const store = tx.objectStore(IDB_STORE);
+          toRemove.forEach((r) => store.delete(r.id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+      db.close();
+    } catch (err) {
+      console.warn("Não foi possível salvar PDF no histórico local:", err);
+    }
+  }
+
+  function getAllHistorySummaries(db) {
+    return new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).getAll();
+      req.onsuccess = () => {
+        const rows = (req.result || [])
+          .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))
+          .map((r) => ({
+            id: r.id,
+            name: r.name,
+            savedAt: r.savedAt,
+            pdfDateTime: r.pdfDateTime || "",
+            productCount: (r.items || []).length,
+            rawRowCount: r.rawRowCount || 0,
+            rawImageCount: r.rawImageCount || 0,
+            thumb: r.images && r.images[0] ? r.images[0] : "",
+            skus: (r.items || []).map((x) => x.f),
+          }));
+        resolve(rows);
+      };
+      req.onerror = () => resolve([]);
+    });
+  }
+
+  async function loadHistorySummaries() {
+    try {
+      const db = await openHistoryDb();
+      const rows = await getAllHistorySummaries(db);
+      db.close();
+      return rows;
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  async function getHistoryRecordById(id) {
+    const db = await openHistoryDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(id);
+      req.onsuccess = () => {
+        db.close();
+        resolve(req.result || null);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
+    });
+  }
+
+  async function deleteHistoryRecord(id) {
+    try {
+      const db = await openHistoryDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+      db.close();
+    } catch (_err) {}
+    await refreshHistoryUI();
+    showToast("Arquivo removido do histórico");
+  }
+
+  async function clearAllHistory() {
+    try {
+      const db = await openHistoryDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+      db.close();
+    } catch (_err) {}
+    await refreshHistoryUI();
+    closeHistoryModal();
+    showToast("Histórico limpo");
+  }
+
+  function formatSavedDate(ts) {
+    if (!ts) return "";
+    try {
+      return new Date(ts).toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  function renderHistoryListHtml(rows) {
+    if (!rows.length) {
+      return '<div class="sep-history-empty">Nenhum PDF anexado ainda.</div>';
+    }
+    return rows
+      .map((r) => {
+        const isActive = r.id === activePdfId;
+        const chosenCount = r.skus.filter((f) => CH.has(f)).length;
+        const chosenPart = chosenCount ? ` · ✓ ${chosenCount}` : "";
+        return `
+          <div class="sep-history-item${isActive ? " is-active" : ""}" data-open-history="${esc(r.id)}" role="button" tabindex="0">
+            <div class="sep-history-thumb">
+              ${r.thumb ? `<img src="${r.thumb}" alt="" loading="lazy" />` : "PDF"}
+            </div>
+            <div class="sep-history-info">
+              <div class="sep-history-name-row">
+                <span class="sep-history-name">${esc(r.name)}</span>
+                ${isActive ? '<span class="sep-history-active-tag">Aberto</span>' : ""}
+              </div>
+              <div class="sep-history-meta">
+                ${esc(r.pdfDateTime || formatSavedDate(r.savedAt))} · ${r.productCount} produto${r.productCount !== 1 ? "s" : ""} (${r.rawRowCount} itens)${chosenPart}
+              </div>
+            </div>
+            <button type="button" class="sep-history-del-btn" data-del-history="${esc(r.id)}" title="Remover do histórico" aria-label="Remover ${esc(r.name)}">&times;</button>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function refreshHistoryUI() {
+    historyCache = await loadHistorySummaries();
+    const toggleBtn = $("#history-toggle-btn");
+    const countBadge = $("#history-count-badge");
+    const homeSec = $("#home-history-section");
+    const homeList = $("#home-history-list");
+    const modalList = $("#modal-history-list");
+
+    if (toggleBtn && countBadge) {
+      toggleBtn.hidden = historyCache.length === 0;
+      countBadge.textContent = String(historyCache.length);
+    }
+
+    const html = renderHistoryListHtml(historyCache);
+    if (homeList) homeList.innerHTML = html;
+    if (modalList) modalList.innerHTML = html;
+
+    if (homeSec) {
+      homeSec.hidden = D.length > 0 || historyCache.length === 0;
+    }
+  }
+
+  function openHistoryModal() {
+    refreshHistoryUI();
+    $("#history-modal").hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function closeHistoryModal() {
+    $("#history-modal").hidden = true;
+    if ($("#dm").hidden) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  async function openPdfFromHistory(id, showLoadedToast = true) {
+    try {
+      const record = await getHistoryRecordById(id);
+      if (!record) {
+        if (showLoadedToast) showToast("Arquivo não encontrado no histórico");
+        return;
+      }
+      closeHistoryModal();
+      applyLoadedRecord(record, showLoadedToast);
+      refreshHistoryUI();
+    } catch (err) {
+      console.error("Erro ao abrir PDF do histórico:", err);
+      if (showLoadedToast) showToast("Erro ao abrir arquivo do histórico");
+    }
+  }
+
+  // Tema sincronizado com BuscaSKU
+  function toggleTheme() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const meta = document.getElementById("meta-theme-color");
+    if (isDark) {
+      document.documentElement.removeAttribute("data-theme");
+      if (meta) meta.setAttribute("content", "#d90429");
+      try {
+        localStorage.setItem(STORAGE_THEME_KEY, "light");
+      } catch (_e) {}
+    } else {
+      document.documentElement.setAttribute("data-theme", "dark");
+      if (meta) meta.setAttribute("content", "#0f172a");
+      try {
+        localStorage.setItem(STORAGE_THEME_KEY, "dark");
+      } catch (_e) {}
+    }
+  }
+
+  // Eventos
+  $("#theme-toggle-btn").addEventListener("click", toggleTheme);
+
+  const openFilePicker = () => $("#pdf-file-input").click();
+  $("#attach-pdf-btn").addEventListener("click", openFilePicker);
+  $("#empty-attach-btn").addEventListener("click", openFilePicker);
+
+  $("#pdf-file-input").addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (file) handlePdfFile(file);
+  });
+
+  // Drag & Drop de PDF
+  const dropzone = $("#empty-dropzone");
+  document.addEventListener("dragover", (ev) => {
+    ev.preventDefault();
+    if (dropzone) dropzone.classList.add("is-dragover");
+  });
+  document.addEventListener("dragleave", () => {
+    if (dropzone) dropzone.classList.remove("is-dragover");
+  });
+  document.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    if (dropzone) dropzone.classList.remove("is-dragover");
+    const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (file && /\.pdf$/i.test(file.name)) {
+      handlePdfFile(file);
+    }
+  });
+
+  // Fecha modal ao clicar no backdrop escuro
+  $("#dm").addEventListener("click", (ev) => {
+    if (ev.target === $("#dm")) closeDetail();
+  });
+
+  document.addEventListener("click", (ev) => {
+    const checkBtn = ev.target.closest("[data-check]");
+    if (checkBtn) {
+      ev.stopPropagation();
+      const idx = +checkBtn.dataset.check;
+      const cardEl = checkBtn.closest(".sep-card");
+      if (list[idx]) toggleChosen(list[idx], cardEl);
+      return;
+    }
+
+    const rupBtn = ev.target.closest("[data-rup]");
+    if (rupBtn) {
+      ev.stopPropagation();
+      const idx = +rupBtn.dataset.rup;
+      if (list[idx]) toggleRupture(list[idx]);
+      return;
+    }
+
+    const copyBtn = ev.target.closest("[data-copy-sku]");
+    if (copyBtn) {
+      ev.stopPropagation();
+      const code = copyBtn.dataset.copySku;
+      const hint = copyBtn.querySelector(".sku-action-hint");
+      const done = () => {
+        copyBtn.classList.add("is-copied");
+        if (hint) hint.textContent = "Copiado!";
+        showToast(`Código ${code} copiado!`);
+        setTimeout(() => {
+          copyBtn.classList.remove("is-copied");
+          if (hint) hint.textContent = "Copiar";
+        }, 1400);
+      };
+      try {
+        navigator.clipboard.writeText(code).then(done, done);
+      } catch (_x) {
+        done();
+      }
+      return;
+    }
+
+    const delHistBtn = ev.target.closest("[data-del-history]");
+    if (delHistBtn) {
+      ev.stopPropagation();
+      deleteHistoryRecord(delHistBtn.dataset.delHistory);
+      return;
+    }
+
+    const openHistItem = ev.target.closest("[data-open-history]");
+    if (openHistItem) {
+      openPdfFromHistory(openHistItem.dataset.openHistory);
+      return;
+    }
+
+    const card = ev.target.closest(".sep-card");
+    if (card && card.dataset.i !== undefined) {
+      tap(+card.dataset.i, card);
+      return;
+    }
+
+    const b = ev.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+
+    if (d.g !== undefined) {
+      G = d.g;
+      render();
+    } else if (d.b !== undefined) {
+      B = B === d.b ? "" : d.b;
+      render();
+    } else if (d.a === "unch") {
+      CH.clear();
+      saveCH();
+      render();
+      showToast("Todos desmarcados");
+    } else if (d.a === "unrup") {
+      RUP.clear();
+      saveRUP();
+      render();
+      showToast("Rupturas limpas");
+    } else if (d.a === "copy-rup") {
+      copyRupturesToWhatsApp();
+    } else if (d.a === "mk") {
+      toggleChosen(list[cur]);
+    } else if (d.a === "rup") {
+      toggleRupture(list[cur]);
+    } else if (d.a === "clr") {
+      G = "";
+      B = "";
+      onlyPending = false;
+      render();
+    } else if (d.a === "bk") {
+      closeDetail();
+    } else if (d.a === "pv") {
+      show(cur - 1, "photo");
+    } else if (d.a === "nx") {
+      show(cur + 1, "photo");
+    } else if (d.a === "tab-photo") {
+      setModalTab("photo");
+    } else if (d.a === "tab-qr") {
+      setModalTab("qr");
+    } else if (d.a === "toggle-qr") {
+      setModalTab(activeModalTab === "qr" ? "photo" : "qr");
+    } else if (d.a === "cp") {
+      const k = list[cur].skuFull || list[cur].k;
+      const ok = () => {
+        $("#dm-sku-hint").textContent = "Copiado ✓";
+        showToast(`Código ${k} copiado!`);
+      };
+      try {
+        navigator.clipboard.writeText(k).then(ok, () => ($("#dm-sku-hint").textContent = k));
+      } catch (_x) {
+        $("#dm-sku-hint").textContent = k;
+      }
+    }
+  });
+
+  $("#cl").addEventListener("click", () => {
+    $("#q").value = "";
+    render();
+    $("#q").focus();
+  });
+
+  $("#q").addEventListener("input", render);
+
+  // =========================================================================
+  // CONFERÊNCIA PELA CÂMERA / COLETOR (BIPAR EAN OU SKU)
+  // =========================================================================
+  function playBeep(isSuccess) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isSuccess ? "sine" : "sawtooth";
+      osc.frequency.value = isSuccess ? 1050 : 240;
+      gain.gain.value = 0.14;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => {
+        osc.stop();
+        ctx.close().catch(() => {});
+      }, isSuccess ? 110 : 220);
+    } catch (_e) {}
+  }
+
+  function setScanStatus(msg, state) {
+    const el = $("#scan-status");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("is-ok", "is-err");
+    if (state === "ok") el.classList.add("is-ok");
+    if (state === "err") el.classList.add("is-err");
+  }
+
+  function findProductByScannedCode(rawCode) {
+    const clean = String(rawCode || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+    if (clean.length < 5) return null;
+
+    // 1. Match exato por SKU completo (12 dig), SKU PDF (11 dig) ou EAN completo
+    let hit = D.find(
+      (e) =>
+        e.skuFull === clean ||
+        e.f.replace(/\s+/g, "").toUpperCase() === clean ||
+        (e.eanFull && e.eanFull.replace(/\D/g, "") === clean)
+    );
+    if (hit) return hit;
+
+    // 2. Match por prefixo de EAN (quando o PDF truncou os 2 últimos dígitos do EAN)
+    if (/^\d{8,14}$/.test(clean)) {
+      hit = D.find((e) => {
+        const pdfEan = String(e.e || "").replace(/\D/g, "");
+        return pdfEan.length >= 8 && clean.startsWith(pdfEan);
+      });
+      if (hit) return hit;
+    }
+
+    // 3. Match por SKU de 6 dígitos (prioriza pendente)
+    hit =
+      D.find((e) => !CH.has(e.f) && e.k.toUpperCase() === clean) ||
+      D.find((e) => e.k.toUpperCase() === clean);
+    return hit || null;
+  }
+
+  function handleScannedCode(rawCode) {
+    const clean = String(rawCode || "").trim();
+    if (!clean) return;
+
+    const now = Date.now();
+    if (clean === lastScannedCode && now - lastScannedAt < 1800) return;
+    lastScannedCode = clean;
+    lastScannedAt = now;
+
+    const item = findProductByScannedCode(clean);
+    if (!item) {
+      playBeep(false);
+      try {
+        if (navigator.vibrate) navigator.vibrate([90, 50, 90]);
+      } catch (_v) {}
+      setScanStatus(`✕ Código "${clean}" não está nesta lista!`, "err");
+      showToast("Código não encontrado nesta lista");
+      return;
+    }
+
+    const alreadyChosen = CH.has(item.f);
+    if (!alreadyChosen) {
+      CH.add(item.f);
+      if (RUP.has(item.f)) {
+        RUP.delete(item.f);
+        saveRUP();
+      }
+      saveCH();
+      render();
+    }
+
+    playBeep(true);
+    try {
+      if (navigator.vibrate) navigator.vibrate(70);
+    } catch (_v) {}
+
+    setScanStatus(
+      alreadyChosen
+        ? `✓ Já estava separado: ${item.n} (Tam. ${item.s})`
+        : `✓ Separado: ${item.n} (Tam. ${item.s})`,
+      "ok"
+    );
+    showToast(
+      alreadyChosen
+        ? `Já separado: ${item.k} (Tam. ${item.s})`
+        : `✓ Bipado: ${item.n} (${item.s})`
+    );
+  }
+
+  function stopScannerCamera() {
+    if (scanRafId) {
+      cancelAnimationFrame(scanRafId);
+      scanRafId = null;
+    }
+    if (scanStream) {
+      scanStream.getTracks().forEach((t) => t.stop());
+      scanStream = null;
+    }
+    const video = $("#scan-video");
+    if (video) video.srcObject = null;
+
+    if (html5Scanner) {
+      const instance = html5Scanner;
+      html5Scanner = null;
+      try {
+        instance
+          .stop()
+          .then(() => instance.clear())
+          .catch(() => {});
+      } catch (_e) {}
+    }
+    const readerEl = $("#scan-html5-reader");
+    if (readerEl) {
+      readerEl.hidden = true;
+      readerEl.innerHTML = "";
+    }
+  }
+
+  async function startHtml5QrcodeFallback() {
+    if (!window.Html5Qrcode) {
+      setScanStatus("Leitor universal indisponível offline — digite ou bipe com leitor Bluetooth abaixo.", "");
+      $("#scan-manual-input").focus();
+      return false;
+    }
+    const video = $("#scan-video");
+    const readerEl = $("#scan-html5-reader");
+    const reticle = $("#scan-reticle");
+    if (video) video.hidden = true;
+    if (reticle) reticle.hidden = true;
+    readerEl.hidden = false;
+    readerEl.innerHTML = "";
+
+    const formats = window.Html5QrcodeSupportedFormats
+      ? [
+          window.Html5QrcodeSupportedFormats.EAN_13,
+          window.Html5QrcodeSupportedFormats.EAN_8,
+          window.Html5QrcodeSupportedFormats.CODE_128,
+          window.Html5QrcodeSupportedFormats.UPC_A,
+          window.Html5QrcodeSupportedFormats.UPC_E,
+          window.Html5QrcodeSupportedFormats.QR_CODE,
+          window.Html5QrcodeSupportedFormats.ITF,
+        ]
+      : undefined;
+
+    html5Scanner = new window.Html5Qrcode("scan-html5-reader", {
+      formatsToSupport: formats,
+      verbose: false,
+    });
+
+    await html5Scanner.start(
+      { facingMode: "environment" },
+      { fps: 12, qrbox: { width: 250, height: 140 } },
+      (decodedText) => {
+        handleScannedCode(decodedText);
+      },
+      () => {}
+    );
+    setScanStatus("Aponte a câmera para o código de barras ou QR Code", "");
+    return true;
+  }
+
+  async function openScanModal() {
+    if (!D.length) {
+      showToast("Anexe um PDF primeiro");
+      return;
+    }
+    lastScannedCode = "";
+    lastScannedAt = 0;
+    $("#scan-modal").hidden = false;
+    document.body.classList.add("modal-open");
+    $("#scan-manual-input").value = "";
+    setScanStatus("Abrindo câmera traseira...", "");
+
+    const videoWrap = $("#scan-video-wrap");
+    const video = $("#scan-video");
+    const readerEl = $("#scan-html5-reader");
+    const reticle = $("#scan-reticle");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      videoWrap.hidden = true;
+      setScanStatus(
+        "No celular, a câmera exige HTTPS (ex.: link da Vercel). Enquanto estiver em HTTP local, digite ou bipe abaixo.",
+        ""
+      );
+      $("#scan-manual-input").focus();
+      return;
+    }
+
+    videoWrap.hidden = false;
+    if (readerEl) readerEl.hidden = true;
+    if (video) video.hidden = false;
+    if (reticle) reticle.hidden = false;
+
+    try {
+      // Caminho 1: BarcodeDetector nativo (Android Chrome — mais rápido)
+      if ("BarcodeDetector" in window) {
+        scanStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+        video.srcObject = scanStream;
+        await video.play();
+
+        const detector = new window.BarcodeDetector({
+          formats: ["ean_13", "ean_8", "code_128", "qr_code", "upc_a", "upc_e", "itf"],
+        });
+        setScanStatus("Aponte a câmera para o código de barras ou QR Code", "");
+
+        const loop = async () => {
+          if ($("#scan-modal").hidden) return;
+          try {
+            if (video.readyState >= 2) {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                handleScannedCode(codes[0].rawValue);
+              }
+            }
+          } catch (_e) {}
+          scanRafId = requestAnimationFrame(loop);
+        };
+        scanRafId = requestAnimationFrame(loop);
+        return;
+      }
+
+      // Caminho 2: Fallback universal html5-qrcode (iPhone/Safari/Firefox)
+      await startHtml5QrcodeFallback();
+    } catch (_err) {
+      stopScannerCamera();
+      videoWrap.hidden = true;
+      setScanStatus(
+        "Câmera bloqueada ou sem HTTPS (na Vercel com HTTPS abre direto). Você pode digitar ou bipar abaixo.",
+        ""
+      );
+      $("#scan-manual-input").focus();
+    }
+  }
+
+  function closeScanModal() {
+    stopScannerCamera();
+    $("#scan-modal").hidden = true;
+    if ($("#dm").hidden && $("#history-modal").hidden) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  function setFiltersOpen(open) {
+    isFiltersOpen = Boolean(open);
+    const drawer = $("#sep-filters-drawer");
+    const btn = $("#sep-filters-toggle-btn");
+    if (drawer) drawer.classList.toggle("is-open", isFiltersOpen);
+    if (btn) {
+      btn.classList.toggle("is-open", isFiltersOpen);
+      btn.setAttribute("aria-expanded", String(isFiltersOpen));
+    }
+  }
+
+  $("#sep-filters-toggle-btn").addEventListener("click", () => {
+    const header = $("#top-header");
+    if (header && header.classList.contains("is-scrolled-down")) {
+      header.classList.remove("is-scrolled-down");
+      setFiltersOpen(true);
+      return;
+    }
+    setFiltersOpen(!isFiltersOpen);
+  });
+
+  $("#only-pending-btn").addEventListener("click", () => {
+    onlyPending = !onlyPending;
+    render();
+  });
+
+  $("#scan-open-btn").addEventListener("click", openScanModal);
+  $("#scan-modal-close").addEventListener("click", closeScanModal);
+  $("#scan-modal").addEventListener("click", (ev) => {
+    if (ev.target === $("#scan-modal")) closeScanModal();
+  });
+  $("#scan-manual-form").addEventListener("submit", () => {
+    const inp = $("#scan-manual-input");
+    const val = inp.value.trim();
+    if (val) {
+      handleScannedCode(val);
+      inp.value = "";
+      inp.focus();
+    }
+  });
+
+  $("#history-toggle-btn").addEventListener("click", openHistoryModal);
+  $("#history-modal-close").addEventListener("click", closeHistoryModal);
+  $("#history-modal").addEventListener("click", (ev) => {
+    if (ev.target === $("#history-modal")) closeHistoryModal();
+  });
+  $("#clear-history-home-btn").addEventListener("click", clearAllHistory);
+  $("#clear-history-modal-btn").addEventListener("click", clearAllHistory);
+
+  document.addEventListener("keydown", (ev) => {
+    if (!$("#scan-modal").hidden && ev.key === "Escape") {
+      closeScanModal();
+      return;
+    }
+    if (!$("#history-modal").hidden && ev.key === "Escape") {
+      closeHistoryModal();
+      return;
+    }
+    if ($("#dm").hidden) return;
+    if (ev.key === "Escape") closeDetail();
+    if (ev.key === "ArrowRight") show(cur + 1, "photo");
+    if (ev.key === "ArrowLeft") show(cur - 1, "photo");
+  });
+
+  let sx = 0;
+  $("#dm").addEventListener(
+    "touchstart",
+    (e) => {
+      sx = e.touches[0].clientX;
+    },
+    { passive: true }
+  );
+  $("#dm").addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 70) show(cur + (dx < 0 ? 1 : -1), "photo");
+  });
+
+  // Recolhe topo + barra de separados + chips ao descer a página (igual ao BuscaSKU)
+  (function setupScrollCollapse() {
+    const header = $("#top-header");
+    if (!header) return;
+    let lastScrollY = window.scrollY || 0;
+    let ignoreScrollUntil = 0;
+    let scrollRafId = null;
+
+    function handleScrollFrame() {
+      scrollRafId = null;
+      const currentY = Math.max(0, window.scrollY || 0);
+      const delta = currentY - lastScrollY;
+      const docHeight = document.documentElement.scrollHeight || 0;
+      const viewHeight = window.innerHeight || 0;
+      const maxScroll = Math.max(0, docHeight - viewHeight);
+      const isAtBottomBounce = maxScroll > 0 && currentY >= maxScroll - 24;
+
+      if (Date.now() > ignoreScrollUntil) {
+        const isCollapsed = header.classList.contains("is-scrolled-down");
+        if (delta > 16 && currentY > 56 && maxScroll > 160) {
+          if (!isCollapsed) {
+            header.classList.add("is-scrolled-down");
+            ignoreScrollUntil = Date.now() + 300;
+          }
+        } else if (currentY <= 10 || (delta < -32 && !isAtBottomBounce)) {
+          if (isCollapsed) {
+            header.classList.remove("is-scrolled-down");
+            ignoreScrollUntil = Date.now() + 300;
+          }
+        }
+      }
+      lastScrollY = currentY;
+    }
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!scrollRafId) {
+          scrollRafId = window.requestAnimationFrame(handleScrollFrame);
+        }
+      },
+      { passive: true }
+    );
+  })();
+
+  // Ao abrir a página, carrega automaticamente o último PDF anexado do histórico
+  (async function initAutoLoadLatest() {
+    await refreshHistoryUI();
+    if (historyCache.length > 0 && D.length === 0) {
+      await openPdfFromHistory(historyCache[0].id, false);
+    }
+  })();
+})();

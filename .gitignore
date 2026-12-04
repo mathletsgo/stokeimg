@@ -6,6 +6,9 @@ dist/
 # Sigilo de inventário e vendas: ignora planilhas brutas (.csv e .xlsx).
 # Apenas o "catalogo.js" já higienizado (sem quantidades nem valores) vai para o Git e Vercel!
 planilhas/
+amostra/
+*.pdf
+*.PDF
 *.csv
 *.CSV
 *.xlsx

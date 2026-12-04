@@ -3209,6 +3209,12 @@
     setupPwaFeatures();
     try {
       await loadInitialCatalog();
+      try {
+        const initialQ = new URLSearchParams(window.location.search).get("q");
+        if (initialQ && els.searchInput) {
+          els.searchInput.value = initialQ.trim();
+        }
+      } catch (_e) {}
       executeSearch(true);
       warmUpIndexInBackground();
     } catch (err) {

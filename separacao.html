@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" id="meta-theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=12" />
+  <link rel="apple-touch-icon" href="logo.svg?v=12" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Separação PDF — BuscaSKU</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("cent_sku_theme_v1");
+        var meta = document.getElementById("meta-theme-color");
+        if (saved === "light") {
+          document.documentElement.removeAttribute("data-theme");
+          if (meta) meta.setAttribute("content", "#d90429");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          if (meta) meta.setAttribute("content", "#0f172a");
+        }
+      } catch (_e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="separacao.css?v=15" />
+</head>
+<body>
+  <!-- Cabeçalho idêntico ao BuscaSKU -->
+  <header class="top-header" id="top-header">
+    <div class="header-inner">
+      <div class="brand-row" id="brand-row">
+        <a href="./index.html" class="brand-title-group" title="Voltar para o catálogo BuscaSKU" aria-label="BuscaSKU — Voltar para o início">
+          <img src="logo.svg?v=7" alt="Logo BuscaSKU" class="brand-logo-img" width="34" height="34" />
+          <div class="brand-wordmark-wrap">
+            <h1 class="brand-title">SEPARAÇÃO<span class="brand-title-accent">PDF</span></h1>
+            <p class="brand-subtitle" id="sep-pdf-datetime">Toque abre Foto e QR • ✓ marca escolhido</p>
+          </div>
+        </a>
+        <div class="brand-actions-right">
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="Alternar tema escuro ou claro"
+            title="Alternar modo escuro / claro"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="history-toggle-btn"
+            class="mode-toggle-pill"
+            title="Abrir histórico de PDFs anexados"
+            hidden
+          >
+            Histórico <span id="history-count-badge">0</span>
+          </button>
+          <a
+            href="./index.html"
+            class="mode-toggle-pill"
+            title="Voltar para o Catálogo completo BuscaSKU"
+            style="text-decoration: none;"
+          >
+            Catálogo
+          </a>
+          <button
+            type="button"
+            id="attach-pdf-btn"
+            class="import-csv-btn sep-attach-pill"
+            title="Anexar PDF da lista de separação do Linx"
+          >
+            + Anexar PDF
+          </button>
+          <input type="file" id="pdf-file-input" accept="application/pdf,.pdf" hidden />
+        </div>
+      </div>
+
+      <!-- Barra de busca + botão Bipar no padrão BuscaSKU -->
+      <div class="search-and-toggle-row" id="search-wrap" hidden>
+        <form id="search-form" class="search-bar-wrapper" action="javascript:void(0)" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="q"
+            type="search"
+            class="search-input"
+            placeholder="Buscar: nome, marca, cor, tam, código, EAN ou pedido..."
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+          <button type="button" id="cl" class="clear-search-btn" aria-label="Limpar busca" hidden>
+            &times;
+          </button>
+        </form>
+        <button
+          type="button"
+          id="scan-open-btn"
+          class="sep-scan-trigger-btn"
+          title="Bipar EAN ou SKU pela câmera"
+          aria-label="Abrir leitor de código de barras e QR"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+          </svg>
+          <span>Bipar</span>
+        </button>
+        <button
+          type="button"
+          id="sep-filters-toggle-btn"
+          class="sep-filters-toggle-btn is-open"
+          title="Ocultar ou mostrar filtros"
+          aria-label="Ocultar ou mostrar filtros"
+          aria-expanded="true"
+        >
+          <svg class="sep-filter-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+          <span id="sep-filter-dot" class="sep-filter-dot" hidden></span>
+        </button>
+      </div>
+
+      <!-- Barra de progresso slim (1 linha) com efeito suave ao recolher -->
+      <div id="sep-progress-wrap" class="sep-progress-collapse" hidden>
+        <div class="sep-progress-collapse-inner">
+          <div class="sep-progress-slim">
+            <span id="sep-progress-text" class="sep-progress-text">0/0</span>
+            <div class="sep-progress-track" aria-hidden="true">
+              <div id="sep-progress-fill" class="sep-progress-fill" style="width: 0%;"></div>
+            </div>
+            <button type="button" id="only-pending-btn" class="sep-chip sep-pending-pill" aria-pressed="false">
+              Só faltantes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gaveta retrátil de Chips de Grupo e Marca -->
+      <div id="sep-filters-drawer" class="filters-drawer is-open" hidden>
+        <div class="filters-drawer-inner">
+          <div class="sep-chips-row" id="ch"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <div id="warn-banner" class="sep-warn-banner" role="alert" hidden></div>
+
+    <div id="loading-bar" class="sep-loading-bar" hidden>
+      <div class="sep-spinner" aria-hidden="true"></div>
+      <span id="loading-text">Lendo PDF...</span>
+    </div>
+
+    <!-- Estado inicial (sem PDF anexado) usando o visual state-box do BuscaSKU -->
+    <div id="empty-dropzone" class="state-box sep-dropzone">
+      <svg class="state-icon state-icon-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="12" y1="18" x2="12" y2="12"></line>
+        <polyline points="9 15 12 12 15 15"></polyline>
+      </svg>
+      <h2 class="state-title">Anexe o PDF de Separação (Linx)</h2>
+      <p class="state-desc">
+        Arraste o arquivo aqui ou toque no botão abaixo para extrair as fotos e produtos no próprio navegador, sem enviar nada para servidor.
+      </p>
+      <button type="button" id="empty-attach-btn" class="qr-centauro-btn sep-drop-btn">
+        <span>Anexar PDF</span>
+      </button>
+    </div>
+
+    <!-- Histórico rápido na tela inicial (padrão .hub-section do BuscaSKU) -->
+    <section id="home-history-section" class="hub-section sep-home-history" hidden>
+      <div class="hub-section-header">
+        <h2 class="hub-section-title">Últimos PDFs anexados</h2>
+        <button type="button" id="clear-history-home-btn" class="hub-clear-btn">Limpar histórico</button>
+      </div>
+      <div id="home-history-list" class="sep-history-list"></div>
+    </section>
+
+    <!-- Grade de produtos usando exatamente .products-grid e .product-card do BuscaSKU -->
+    <section id="g" class="products-grid" aria-label="Produtos da lista de separação"></section>
+  </main>
+
+  <footer class="site-footer">
+    <span>BuscaSKU • Lista de Separação PDF 100% local</span>
+  </footer>
+
+  <!-- Modal / Gaveta no formato exato do BuscaSKU: abre na Foto Ampliada com botão QR Code -->
+  <div id="dm" class="qr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dm-title" hidden>
+    <div class="qr-modal-card sep-modal-card">
+      <div class="modal-grab-handle" aria-hidden="true"></div>
+
+      <div class="sep-modal-nav-top">
+        <button type="button" class="sep-modal-nav-btn" data-a="pv" aria-label="Produto anterior">‹ Anterior</button>
+        <span id="dm-counter" class="sep-modal-counter"></span>
+        <button type="button" class="sep-modal-nav-btn" data-a="nx" aria-label="Próximo produto">Próximo ›</button>
+        <button type="button" class="qr-modal-close sep-modal-close-inline" data-a="bk" aria-label="Fechar janela">&times;</button>
+      </div>
+
+      <!-- Abas Foto Ampliada / QR Code no padrão do BuscaSKU -->
+      <div class="modal-view-tabs" role="tablist" aria-label="Visualização do produto">
+        <button type="button" id="dm-tab-photo" class="modal-view-tab is-active" role="tab" aria-selected="true" data-a="tab-photo">
+          Foto
+        </button>
+        <button type="button" id="dm-tab-qr" class="modal-view-tab" role="tab" aria-selected="false" data-a="tab-qr">
+          QR Code
+        </button>
+      </div>
+
+      <!-- Painel Foto Ampliada (padrão ao clicar no card) -->
+      <div id="dm-photo-panel" class="modal-visual-panel">
+        <div id="dm-photo-box" class="modal-photo-box sep-photo-box"></div>
+      </div>
+
+      <!-- Painel QR Code offline -->
+      <div id="dm-qr-panel" class="modal-visual-panel" hidden>
+        <div id="dm-qr-box" class="qr-canvas-box"></div>
+      </div>
+
+      <!-- Código SKU clicável para copiar -->
+      <button type="button" id="dm-sku-btn" class="qr-modal-sku-btn" data-a="cp" title="Toque para copiar o código">
+        <span id="dm-sku-code" class="qr-modal-sku-code"></span>
+        <span class="sku-action-hint" id="dm-sku-hint">Copiar</span>
+      </button>
+
+      <!-- Marca + Tamanho em destaque -->
+      <div class="sep-modal-highlights">
+        <span id="dm-brand" class="publico-tag sep-brand-pill"></span>
+        <span id="dm-size" class="sep-size-pill"></span>
+        <span id="dm-qty" class="sep-qty-pill" hidden></span>
+      </div>
+
+      <h3 id="dm-title" class="qr-modal-product-name"></h3>
+      <p id="dm-meta" class="qr-modal-product-meta"></p>
+      <p id="dm-orders" class="sep-modal-orders" hidden></p>
+
+      <div class="qr-modal-actions sep-modal-actions">
+        <button type="button" id="dm-toggle-qr-btn" class="qr-centauro-btn" data-a="toggle-qr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+            <rect x="14" y="14" width="3" height="3"></rect>
+            <path d="M21 14h-3v3"></path>
+            <path d="M18 21h3v-3"></path>
+          </svg>
+          <span id="dm-toggle-qr-label">Ver QR Code</span>
+        </button>
+
+        <div class="qr-modal-secondary-actions">
+          <button type="button" id="dm-chosen-btn" class="qr-share-btn" data-a="mk">
+            <span id="dm-chosen-label">Marcar escolhido</span>
+          </button>
+          <a id="dm-catalog-link" class="qr-download-btn" href="./index.html" style="text-decoration: none;">
+            <span>Ver no BuscaSKU ↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Histórico de PDFs Anexados -->
+  <div id="history-modal" class="qr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" hidden>
+    <div class="qr-modal-card sep-modal-card sep-history-modal-card">
+      <div class="modal-grab-handle" aria-hidden="true"></div>
+      <div class="sep-modal-nav-top">
+        <h3 id="history-modal-title" class="sep-history-modal-title">Histórico de PDFs</h3>
+        <div class="sep-history-modal-head-actions">
+          <button type="button" id="clear-history-modal-btn" class="hub-clear-btn">Limpar tudo</button>
+          <button type="button" id="history-modal-close" class="qr-modal-close sep-modal-close-inline" aria-label="Fechar histórico">&times;</button>
+        </div>
+      </div>
+      <div id="modal-history-list" class="sep-history-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Conferência pela Câmera (Bipar EAN/SKU) -->
+  <div id="scan-modal" class="qr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="scan-modal-title" hidden>
+    <div class="qr-modal-card sep-modal-card sep-scan-modal-card">
+      <div class="modal-grab-handle" aria-hidden="true"></div>
+      <div class="sep-modal-nav-top">
+        <h3 id="scan-modal-title" class="sep-history-modal-title">Bipar EAN / SKU</h3>
+        <button type="button" id="scan-modal-close" class="qr-modal-close sep-modal-close-inline" aria-label="Fechar leitor">&times;</button>
+      </div>
+
+      <div id="scan-video-wrap" class="sep-scan-video-wrap">
+        <video id="scan-video" playsinline muted autoplay></video>
+        <div id="scan-html5-reader" class="sep-scan-html5-reader" hidden></div>
+        <div id="scan-reticle" class="sep-scan-reticle" aria-hidden="true"></div>
+      </div>
+      <div id="scan-status" class="sep-scan-status">Aponte a câmera para o código de barras ou QR Code</div>
+
+      <form id="scan-manual-form" class="sep-scan-manual-form" action="javascript:void(0)">
+        <input
+          type="text"
+          id="scan-manual-input"
+          class="sep-scan-manual-input"
+          placeholder="Ou digite / bipe com leitor Bluetooth..."
+          autocomplete="off"
+          inputmode="text"
+        />
+        <button type="submit" class="sep-scan-submit-btn">Conferir</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast igual ao BuscaSKU -->
+  <div id="sep-toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- pdf.js (cdnjs, versão fixa) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+  </script>
+  <!-- html5-qrcode (cdnjs, fallback universal para leitura de código de barras no iOS/Android) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="catalogo.js?v=1"></script>
+  <script src="qrcode.js?v=1"></script>
+  <script src="parser.js?v=6"></script>
+  <script src="separacao.js?v=17"></script>
+</body>
+</html>

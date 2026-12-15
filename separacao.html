@@ -30,7 +30,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=23" />
-  <link rel="stylesheet" href="separacao.css?v=15" />
+  <link rel="stylesheet" href="separacao.css?v=17" />
 </head>
 <body>
   <!-- Cabeçalho idêntico ao BuscaSKU -->
@@ -66,6 +66,15 @@
               <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
             </svg>
+          </button>
+          <button
+            type="button"
+            id="sync-status-btn"
+            class="mode-toggle-pill sep-sync-pill"
+            title="Equipe online e sincronização em tempo real"
+          >
+            <span class="sep-live-dot" aria-hidden="true"></span>
+            <span id="sync-status-label">Sync</span>
           </button>
           <button
             type="button"
@@ -334,6 +343,43 @@
     </div>
   </div>
 
+  <!-- Modal da Equipe Online / Nome do Separador -->
+  <div id="team-modal" class="qr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="team-modal-title" hidden>
+    <div class="qr-modal-card sep-modal-card sep-team-modal-card">
+      <div class="modal-grab-handle" aria-hidden="true"></div>
+      <div class="sep-modal-nav-top">
+        <div class="sep-team-head-title-wrap">
+          <span class="sep-live-dot is-online" id="team-modal-dot" aria-hidden="true"></span>
+          <h3 id="team-modal-title" class="sep-history-modal-title">Equipe na Separação</h3>
+        </div>
+        <button type="button" id="team-modal-close" class="qr-modal-close sep-modal-close-inline" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div class="sep-team-section">
+        <div class="sep-team-section-label">
+          <span>Conectados agora</span>
+          <span id="team-online-count" class="sep-team-count-pill">0</span>
+        </div>
+        <div id="team-online-list" class="sep-team-list"></div>
+      </div>
+
+      <form id="team-name-form" class="sep-team-name-form" action="javascript:void(0)">
+        <label for="team-name-input" class="sep-team-input-label">Seu nome neste aparelho</label>
+        <div class="sep-team-input-row">
+          <input
+            type="text"
+            id="team-name-input"
+            class="sep-team-name-input"
+            placeholder="Ex: Matt, Ana, Lucas..."
+            maxlength="24"
+            autocomplete="off"
+          />
+          <button type="submit" class="sep-team-save-btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast igual ao BuscaSKU -->
   <div id="sep-toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -350,6 +396,8 @@
   <script src="catalogo.js?v=1"></script>
   <script src="qrcode.js?v=1"></script>
   <script src="parser.js?v=6"></script>
-  <script src="separacao.js?v=17"></script>
+  <script src="firebase-config.js?v=2"></script>
+  <script src="sync-firebase.js?v=2"></script>
+  <script src="separacao.js?v=20"></script>
 </body>
 </html>

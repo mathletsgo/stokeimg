@@ -30,7 +30,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -50,25 +50,51 @@
           </span>
           <button
             type="button"
-            id="install-pwa-btn"
-            class="install-pwa-btn"
-            title="Instalar BuscaSKU na tela inicial"
-            hidden
+            id="header-kebab-btn"
+            class="kebab-menu-btn"
+            aria-label="Abrir menu de opções"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="header-kebab-menu"
+            title="Mais opções"
           >
-            Instalar
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="5" r="2"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <circle cx="12" cy="19" r="2"></circle>
+            </svg>
           </button>
-          <!-- Botão Modo Dark / Light -->
-          <button
-            type="button"
-            id="theme-toggle-btn"
-            class="theme-toggle-btn"
-            aria-label="Alternar tema escuro ou claro"
-            title="Alternar modo escuro / claro"
-          >
-            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <input type="file" id="csv-file-input" accept=".csv" multiple hidden />
+        </div>
+      </div>
+
+      <!-- Kebab Menu Dropdown -->
+      <div id="header-kebab-menu" class="kebab-menu-dropdown" role="menu" aria-label="Menu de opções" hidden>
+        <button
+          type="button"
+          id="install-pwa-btn"
+          class="kebab-menu-item kebab-item-install"
+          role="menuitem"
+          title="Instalar BuscaSKU na tela inicial"
+          hidden
+        >
+          <span class="kebab-item-icon" aria-hidden="true">📲</span>
+          <span>Instalar App</span>
+        </button>
+
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="kebab-menu-item theme-toggle-btn"
+          role="menuitem"
+          aria-label="Alternar tema escuro ou claro"
+          title="Alternar modo escuro / claro"
+        >
+          <span class="kebab-item-icon" aria-hidden="true">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
-            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="5"></circle>
               <line x1="12" y1="1" x2="12" y2="3"></line>
               <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -79,36 +105,44 @@
               <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
             </svg>
-          </button>
-          <!-- Botão Modo Grade (agrupa tamanhos no mesmo card) -->
-          <button
-            type="button"
-            id="toggle-group-mode-btn"
-            class="mode-toggle-pill is-active"
-            aria-pressed="true"
-            title="Alternar entre Modo Grade (tamanhos juntos no card) e Modo Individual"
-          >
-            Grade
-          </button>
-          <a
-            href="./separacao.html"
-            id="open-pdf-mode-link"
-            class="import-csv-btn"
-            title="Abrir Lista de Separação (anexar PDF Linx)"
-            style="text-decoration: none;"
-          >
-            PDF
-          </a>
-          <button
-            type="button"
-            id="import-csv-btn"
-            class="import-csv-btn"
-            title="Importar ou mesclar arquivos CSV"
-          >
-            + CSV
-          </button>
-          <input type="file" id="csv-file-input" accept=".csv" multiple hidden />
-        </div>
+          </span>
+          <span>Alternar tema</span>
+        </button>
+
+        <button
+          type="button"
+          id="toggle-group-mode-btn"
+          class="kebab-menu-item kebab-item-grade is-active"
+          role="menuitemcheckbox"
+          aria-pressed="true"
+          title="Alternar entre Modo Grade (tamanhos juntos no card) e Modo Individual"
+        >
+          Grade: ON
+        </button>
+
+        <div class="kebab-menu-divider" role="separator"></div>
+
+        <a
+          href="./separacao.html"
+          id="open-pdf-mode-link"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Abrir Lista de Separação (anexar PDF Linx)"
+        >
+          <span class="kebab-item-icon" aria-hidden="true">📄</span>
+          <span>Separação PDF</span>
+        </a>
+
+        <button
+          type="button"
+          id="import-csv-btn"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Importar ou mesclar arquivos CSV"
+        >
+          <span class="kebab-item-icon" aria-hidden="true">＋</span>
+          <span>Importar CSV</span>
+        </button>
       </div>
 
       <!-- Barra de pesquisa + Botão de Seta para descer/recolher os filtros -->
@@ -416,6 +450,6 @@
   <!-- Módulos da aplicação -->
   <script src="catalogo.js?v=17"></script>
   <script src="qrcode.js?v=17"></script>
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

@@ -820,6 +820,8 @@ const PUBLIC_ASSETS = [
   "separacao.html",
   "separacao.css",
   "separacao.js",
+  "firebase-config.js",
+  "sync-firebase.js",
   "parser.js",
   "qrcode.js",
   "catalogo.js",

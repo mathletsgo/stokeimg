@@ -86,6 +86,7 @@ input {
 }
 
 .header-inner {
+  position: relative;
   max-width: 1360px;
   margin: 0 auto;
   padding: 10px 12px;
@@ -165,6 +166,141 @@ input {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   KEBAB MENU (⋮) DO CABEÇALHO
+   ========================================================================== */
+
+.kebab-menu-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.kebab-menu-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.kebab-menu-btn:active {
+  transform: scale(0.92);
+}
+
+.kebab-menu-btn[aria-expanded="true"] {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+
+.kebab-menu-dropdown {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 120;
+  min-width: 204px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transform-origin: top right;
+  animation: kebabPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kebab-menu-dropdown[hidden] {
+  display: none !important;
+}
+
+@keyframes kebabPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+html[data-theme="dark"] .kebab-menu-dropdown {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.6);
+}
+
+.kebab-menu-item {
+  width: 100% !important;
+  height: auto !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  padding: 9px 11px !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.kebab-menu-item[hidden] {
+  display: none !important;
+}
+
+.kebab-menu-item:hover {
+  background: var(--bg-page) !important;
+}
+
+html[data-theme="dark"] .kebab-menu-item:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.kebab-item-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.95rem;
+}
+
+.kebab-item-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.kebab-item-grade.is-active {
+  color: var(--brand-primary) !important;
+  background: var(--brand-primary-soft) !important;
+}
+
+.kebab-item-install {
+  color: var(--brand-primary) !important;
+}
+
+.kebab-menu-divider {
+  height: 1px;
+  margin: 3px 6px;
+  background: var(--border-subtle);
 }
 
 .brand-actions-right {

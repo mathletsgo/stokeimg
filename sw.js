@@ -1,5 +1,5 @@
 /* BuscaSKU — Service Worker Offline-First (PWA) */
-const STATIC_CACHE = "buscasku-static-v24";
+const STATIC_CACHE = "buscasku-static-v28";
 const IMG_CACHE = "buscasku-img-v1";
 const CORE_ASSETS = [
   "./",
@@ -9,6 +9,8 @@ const CORE_ASSETS = [
   "./separacao.html",
   "./separacao.css",
   "./separacao.js",
+  "./firebase-config.js",
+  "./sync-firebase.js",
   "./parser.js",
   "./qrcode.js",
   "./catalogo.js",
@@ -70,12 +72,13 @@ self.addEventListener("fetch", (event) => {
   // Apenas requisições da própria origem
   if (url.origin !== self.location.origin) return;
 
-  // Network-first para HTML e catálogo (sempre atualizado quando online, 100% offline no estoque)
+  // Network-first para HTML, CSS, JS e catálogo (sempre atualizado quando online, 100% offline no estoque)
   const isNavOrData =
     req.mode === "navigate" ||
     url.pathname.endsWith("/") ||
     url.pathname.endsWith(".html") ||
-    url.pathname.endsWith("catalogo.js");
+    url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".js");
 
   if (isNavOrData) {
     event.respondWith(

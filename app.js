@@ -3201,12 +3201,56 @@
     }
   }
 
+  function setupHeaderKebabMenu() {
+    const btn = document.getElementById("header-kebab-btn");
+    const menu = document.getElementById("header-kebab-menu");
+    if (!btn || !menu) return;
+
+    function setOpen(open) {
+      menu.hidden = !open;
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      setOpen(menu.hidden);
+    });
+
+    menu.addEventListener("click", function (ev) {
+      const target = ev.target.closest("button, a");
+      if (target && target.id !== "toggle-group-mode-btn") {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("click", function (ev) {
+      if (!menu.hidden && !menu.contains(ev.target) && !btn.contains(ev.target)) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !menu.hidden) {
+        setOpen(false);
+      }
+    });
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!menu.hidden) setOpen(false);
+      },
+      { passive: true }
+    );
+  }
+
   async function init() {
     loadUserPreferences();
     renderRandomQuickSuggestions();
     setupEventListeners();
     setupVoiceSearch();
     setupPwaFeatures();
+    setupHeaderKebabMenu();
     try {
       await loadInitialCatalog();
       try {

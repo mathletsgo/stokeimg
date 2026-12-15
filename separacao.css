@@ -1053,3 +1053,291 @@ mark {
   font-size: 0.82rem;
   cursor: pointer;
 }
+
+/* Etiqueta de quem separou / marcou ruptura (sincronização em tempo real) */
+.sep-picker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.sep-picker-badge.is-chosen {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+html[data-theme="dark"] .sep-picker-badge.is-chosen {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.sep-picker-badge.is-rupture {
+  background: rgba(245, 158, 11, 0.18);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+
+html[data-theme="dark"] .sep-picker-badge.is-rupture {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+}
+
+/* Botão Sync com bolinha pulsante */
+.sep-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sep-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #94a3b8;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.sep-live-dot.is-online {
+  background: #10b981;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  animation: sepLivePulse 2s infinite;
+}
+
+.sep-live-dot.is-connecting {
+  background: #f59e0b;
+}
+
+@keyframes sepLivePulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Modal da Equipe Online */
+.sep-team-modal-card {
+  max-width: 400px;
+  gap: 14px;
+}
+
+.sep-team-head-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sep-team-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sep-team-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.sep-team-count-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+html[data-theme="dark"] .sep-team-count-pill {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.sep-team-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.sep-team-member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+}
+
+html[data-theme="dark"] .sep-team-member {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+.sep-team-member-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sep-team-avatar {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #ffffff;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.sep-team-avatar-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #10b981;
+  border: 2px solid var(--bg-surface);
+}
+
+.sep-team-avatar-dot.is-offline {
+  background: #64748b;
+}
+
+.sep-team-name-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sep-team-member-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sep-team-me-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.sep-team-member-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.sep-team-score-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  font-size: 0.73rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .sep-team-score-badge {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.sep-team-score-badge.is-zero {
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sep-team-empty {
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  padding: 14px 8px;
+}
+
+.sep-team-name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sep-team-input-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sep-team-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sep-team-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+html[data-theme="dark"] .sep-team-name-input {
+  background: rgba(15, 23, 42, 0.75);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.sep-team-name-input:focus {
+  border-color: var(--brand-primary);
+}
+
+.sep-team-save-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease, transform 0.12s ease;
+}
+
+.sep-team-save-btn:active {
+  transform: scale(0.96);
+}

@@ -130,6 +130,9 @@
     e.inCatalog = Boolean(hit);
   }
 
+  let CH_BY = {};
+  let RUP_BY = {};
+
   try {
     CH = new Set(JSON.parse(localStorage.getItem(STORAGE_CHOSEN_KEY) || "[]"));
   } catch (_e) {}
@@ -453,6 +456,9 @@
       }
 
       const isChosen = CH.has(e.f);
+      const isRupture = !isChosen && RUP.has(e.f);
+      const chosenByName = isChosen ? CH_BY[e.f] || "" : "";
+      const ruptureByName = isRupture ? RUP_BY[e.f] || "" : "";
       const firstOrder = Array.isArray(e.p) && e.p.length ? e.p[0] : "";
       const extraOrders = Array.isArray(e.p) && e.p.length > 1 ? ` +${e.p.length - 1}` : "";
 
@@ -492,6 +498,8 @@
                 <div class="card-badges-wrap">
                   <span class="publico-tag sep-brand-badge">${esc(e.b)}</span>
                   <span class="category-inline-tag">${esc(e.g)}</span>
+                  ${chosenByName ? `<span class="sep-picker-badge is-chosen">✓ ${esc(chosenByName)}</span>` : ""}
+                  ${isRupture ? `<span class="sep-picker-badge is-rupture">⚠ ${esc(ruptureByName || "Falta")}</span>` : ""}
                 </div>
               </div>
               <h2 class="product-name">${hl(e.n, T)}</h2>
@@ -636,6 +644,15 @@
       CH.delete(e.f);
     }
     saveCH();
+    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+      if (added) {
+        CH_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
+        delete RUP_BY[e.f];
+      } else {
+        delete CH_BY[e.f];
+      }
+      window.BuscaSkuSync.setChosen(e.f, added);
+    }
 
     const finishRender = () => {
       render();
@@ -674,6 +691,15 @@
       RUP.delete(e.f);
     }
     saveRUP();
+    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+      if (added) {
+        RUP_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
+        delete CH_BY[e.f];
+      } else {
+        delete RUP_BY[e.f];
+      }
+      window.BuscaSkuSync.setRupture(e.f, added);
+    }
     render();
     showToast(added ? "⚠ Marcado como falta/ruptura" : "Removido das rupturas");
     if (!$("#dm").hidden) {
@@ -756,6 +782,15 @@
       applyLoadedRecord(record, true);
       await savePdfToHistory(record);
       await refreshHistoryUI();
+      if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+        const validKeys = new Set(record.items.map((it) => it.f));
+        const chForList = [...CH].filter((k) => validKeys.has(k));
+        const rupForList = [...RUP].filter((k) => validKeys.has(k));
+        const ok = await window.BuscaSkuSync.publishActiveList(record, chForList, rupForList);
+        if (ok) {
+          showToast(`☁️ Lista publicada para todos os aparelhos!`);
+        }
+      }
     } catch (err) {
       console.error("Erro ao ler PDF:", err);
       warnBanner.textContent = `Erro ao ler o PDF: ${err.message || err}`;
@@ -1193,11 +1228,29 @@
     } else if (d.a === "unch") {
       CH.clear();
       saveCH();
+    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+      if (added) {
+        CH_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
+        delete RUP_BY[e.f];
+      } else {
+        delete CH_BY[e.f];
+      }
+      window.BuscaSkuSync.setChosen(e.f, added);
+    }
       render();
       showToast("Todos desmarcados");
     } else if (d.a === "unrup") {
       RUP.clear();
       saveRUP();
+    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+      if (added) {
+        RUP_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
+        delete CH_BY[e.f];
+      } else {
+        delete RUP_BY[e.f];
+      }
+      window.BuscaSkuSync.setRupture(e.f, added);
+    }
       render();
       showToast("Rupturas limpas");
     } else if (d.a === "copy-rup") {
@@ -1332,8 +1385,26 @@
       if (RUP.has(item.f)) {
         RUP.delete(item.f);
         saveRUP();
+    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+      if (added) {
+        RUP_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
+        delete CH_BY[e.f];
+      } else {
+        delete RUP_BY[e.f];
+      }
+      window.BuscaSkuSync.setRupture(e.f, added);
+    }
       }
       saveCH();
+    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+      if (added) {
+        CH_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
+        delete RUP_BY[e.f];
+      } else {
+        delete CH_BY[e.f];
+      }
+      window.BuscaSkuSync.setChosen(e.f, added);
+    }
       render();
     }
 
@@ -1635,6 +1706,262 @@
       },
       { passive: true }
     );
+  })();
+
+  // =========================================================================
+  // SINCRONIZAÇÃO EM TEMPO REAL ENTRE APARELHOS (FIREBASE REALTIME DATABASE)
+  // =========================================================================
+  (function initRealtimeSync() {
+    const sync = window.BuscaSkuSync;
+    const btn = $("#sync-status-btn");
+    const btnLabel = $("#sync-status-label");
+    const btnDot = btn ? btn.querySelector(".sep-live-dot") : null;
+    const modal = $("#team-modal");
+    const modalClose = $("#team-modal-close");
+    const modalDot = $("#team-modal-dot");
+    const onlineCountEl = $("#team-online-count");
+    const onlineListEl = $("#team-online-list");
+    const nameForm = $("#team-name-form");
+    const nameInput = $("#team-name-input");
+    if (!sync) return;
+
+    const AVATAR_COLORS = [
+      "#d90429", "#2563eb", "#059669", "#7c3aed",
+      "#ea580c", "#0891b2", "#db2777", "#4f46e5",
+    ];
+
+    let lastOnlineUsers = [];
+    let currentSyncStatus = "unconfigured";
+
+    function pickAvatarColor(name) {
+      let hash = 0;
+      const str = String(name || "S");
+      for (let i = 0; i < str.length; i++) {
+        hash = (hash * 31 + str.charCodeAt(i)) | 0;
+      }
+      return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+    }
+
+    function getInitials(name) {
+      const parts = String(name || "S").trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return (parts[0] || "S").slice(0, 2).toUpperCase();
+    }
+
+    function renderTeamModal() {
+      if (!onlineListEl) return;
+      const myName = sync.getUserName();
+      if (nameInput && document.activeElement !== nameInput) {
+        nameInput.value = myName;
+      }
+
+      // Contagem de itens separados por nome
+      const counts = {};
+      Object.values(CH_BY).forEach((name) => {
+        if (!name) return;
+        counts[name] = (counts[name] || 0) + 1;
+      });
+
+      // Agrupa usuários online por nome (caso alguém abra 2 abas)
+      const onlineMap = new Map();
+      lastOnlineUsers.forEach((u) => {
+        const key = u.name || "Separador";
+        onlineMap.set(key, (onlineMap.get(key) || 0) + 1);
+      });
+
+      const allNames = new Set([...onlineMap.keys(), ...Object.keys(counts)]);
+      if (onlineCountEl) {
+        onlineCountEl.textContent = String(lastOnlineUsers.length);
+      }
+
+      if (modalDot) {
+        modalDot.className =
+          "sep-live-dot " +
+          (currentSyncStatus === "connected"
+            ? "is-online"
+            : currentSyncStatus === "connecting"
+              ? "is-connecting"
+              : "");
+      }
+
+      if (allNames.size === 0) {
+        onlineListEl.innerHTML = `<div class="sep-team-empty">Ninguém conectado ainda. Digite seu nome abaixo!</div>`;
+        return;
+      }
+
+      const rows = [...allNames].map((name) => ({
+        name,
+        online: onlineMap.has(name),
+        devices: onlineMap.get(name) || 0,
+        score: counts[name] || 0,
+        isMe: Boolean(myName && name.toLowerCase() === myName.toLowerCase()),
+      }));
+
+      rows.sort((a, b) => Number(b.online) - Number(a.online) || b.score - a.score || a.name.localeCompare(b.name));
+
+      onlineListEl.innerHTML = rows
+        .map((r) => {
+          const color = pickAvatarColor(r.name);
+          const initials = getInitials(r.name);
+          const subText = r.online
+            ? r.devices > 1
+              ? `Online (${r.devices} telas)`
+              : "Online agora"
+            : "Saiu da tela";
+          const scoreLabel = r.score === 1 ? "1 item" : `${r.score} itens`;
+          return `
+            <div class="sep-team-member">
+              <div class="sep-team-member-left">
+                <span class="sep-team-avatar" style="background:${color}">
+                  ${esc(initials)}
+                  <span class="sep-team-avatar-dot${r.online ? "" : " is-offline"}" aria-hidden="true"></span>
+                </span>
+                <div class="sep-team-name-wrap">
+                  <div class="sep-team-member-name">
+                    ${esc(r.name)}${r.isMe ? `<span class="sep-team-me-tag">(você)</span>` : ""}
+                  </div>
+                  <div class="sep-team-member-sub">${esc(subText)}</div>
+                </div>
+              </div>
+              <span class="sep-team-score-badge${r.score === 0 ? " is-zero" : ""}">${esc(scoreLabel)}</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function openTeamModal(focusInput) {
+      if (!modal) return;
+      renderTeamModal();
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+      if (focusInput && nameInput) {
+        setTimeout(() => nameInput.focus(), 60);
+      }
+    }
+
+    function closeTeamModal() {
+      if (!modal) return;
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    function updateStatusPill(status, onlineUsers) {
+      currentSyncStatus = status;
+      if (Array.isArray(onlineUsers)) {
+        lastOnlineUsers = onlineUsers;
+      }
+      if (btn && btnLabel) {
+        const count = lastOnlineUsers.length;
+        if (btnDot) {
+          btnDot.className =
+            "sep-live-dot " +
+            (status === "connected"
+              ? "is-online"
+              : status === "connecting"
+                ? "is-connecting"
+                : "");
+        }
+        if (status === "connected") {
+          btnLabel.textContent = count > 0 ? `${count} online` : "Ao vivo";
+        } else if (status === "connecting") {
+          btnLabel.textContent = "Conectando";
+        } else if (status === "offline") {
+          btnLabel.textContent = "Offline";
+        } else {
+          btnLabel.textContent = "Conectar";
+        }
+      }
+      if (modal && !modal.hidden) {
+        renderTeamModal();
+      }
+    }
+
+    function applyRemoteState(remote, meta) {
+      if (!remote) return;
+      if (Array.isArray(remote.onlineUsers)) {
+        lastOnlineUsers = remote.onlineUsers;
+      }
+      if (meta && meta.type === "presence") {
+        updateStatusPill("connected", lastOnlineUsers);
+        return;
+      }
+      if (!Array.isArray(remote.items) || remote.items.length === 0) return;
+
+      const isNewList = remote.id && remote.id !== activePdfId;
+      CH = new Set(remote.chosenKeys || []);
+      RUP = new Set(remote.ruptureKeys || []);
+      CH_BY = remote.chosenBy || {};
+      RUP_BY = remote.ruptureBy || {};
+      saveCH();
+      saveRUP();
+
+      if (isNewList) {
+        applyLoadedRecord(remote, false);
+        const byInfo = remote.uploadedBy ? ` por ${remote.uploadedBy}` : "";
+        showToast(`Lista sincronizada${byInfo}: ${remote.name || "PDF"} (${remote.items.length} itens)`);
+      } else {
+        render();
+        if (!$("#dm").hidden && list[cur]) {
+          show(cur, activeModalTab);
+        }
+      }
+      if (modal && !modal.hidden) {
+        renderTeamModal();
+      }
+    }
+
+    if (modalClose) {
+      modalClose.addEventListener("click", closeTeamModal);
+    }
+    if (modal) {
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) closeTeamModal();
+      });
+    }
+    if (nameForm) {
+      nameForm.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const val = nameInput ? nameInput.value.trim() : "";
+        if (!val) {
+          showToast("Digite seu nome para salvar");
+          if (nameInput) nameInput.focus();
+          return;
+        }
+        sync.setUserName(val);
+        showToast(`Nome salvo: ${sync.getUserName()}`);
+        renderTeamModal();
+        closeTeamModal();
+      });
+    }
+
+    if (btn) {
+      btn.addEventListener("click", () => {
+        if (!sync.isConfigured()) {
+          const input = window.prompt(
+            "Cole a URL do seu Firebase Realtime Database\n(ex: https://seu-projeto-default-rtdb.firebaseio.com):",
+            ""
+          );
+          if (input && input.trim()) {
+            sync.setDbUrl(input);
+            showToast("Conectando sincronização em tempo real...");
+            sync.subscribe(applyRemoteState, updateStatusPill);
+            if (!sync.getUserName()) openTeamModal(true);
+          }
+          return;
+        }
+        openTeamModal(!sync.getUserName());
+      });
+    }
+
+    if (sync.isConfigured()) {
+      sync.subscribe(applyRemoteState, updateStatusPill);
+      if (!sync.getUserName()) {
+        setTimeout(() => openTeamModal(true), 450);
+      }
+    } else {
+      updateStatusPill("unconfigured");
+    }
   })();
 
   // Ao abrir a página, carrega automaticamente o último PDF anexado do histórico

@@ -1059,9 +1059,12 @@ mark {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 7px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 6px;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -1340,4 +1343,72 @@ html[data-theme="dark"] .sep-team-name-input {
 
 .sep-team-save-btn:active {
   transform: scale(0.96);
+}
+
+/* Selo "Difícil" sobre a foto (canto superior esquerdo, limpo no grid 3 colunas) */
+.sep-hard-img-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.94);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.45);
+  pointer-events: none;
+}
+
+.sep-hard-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  animation: sepHardBlink 1.3s ease-in-out infinite;
+}
+
+@keyframes sepHardBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* Estado de segurar o card (long-press para marcar como difícil) */
+.sep-card.is-holding {
+  transform: scale(0.97);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+  border-color: rgba(239, 68, 68, 0.85) !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Card em alerta vermelho: item difícil de encontrar */
+.sep-card.is-hard {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.12) 0%, var(--bg-surface) 58%) !important;
+  border: 1.5px solid #ef4444 !important;
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.2), inset 0 2px 0 #ef4444 !important;
+}
+
+html[data-theme="dark"] .sep-card.is-hard {
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.28) 0%, rgba(30, 18, 28, 0.94) 55%, rgba(15, 23, 42, 0.96) 100%) !important;
+  border-color: #f87171 !important;
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.32), inset 0 2px 0 #ef4444 !important;
+}
+
+.sep-picker-badge.is-hard {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.38);
+}
+
+html[data-theme="dark"] .sep-picker-badge.is-hard {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
 }

@@ -12,6 +12,7 @@
   const STORAGE_THEME_KEY = "cent_sku_theme_v1";
   const STORAGE_CHOSEN_KEY = "bp-ch";
   const STORAGE_RUPTURE_KEY = "bp-rup";
+  const STORAGE_HARD_KEY = "bp-hard";
   const IDB_NAME = "buscasku_pdf_history_v1";
   const IDB_STORE = "pdfs";
   const MAX_HISTORY_ITEMS = 15;
@@ -132,6 +133,8 @@
 
   let CH_BY = {};
   let RUP_BY = {};
+  let HARD = new Set();
+  let HARD_BY = {};
 
   try {
     CH = new Set(JSON.parse(localStorage.getItem(STORAGE_CHOSEN_KEY) || "[]"));
@@ -140,6 +143,16 @@
   try {
     RUP = new Set(JSON.parse(localStorage.getItem(STORAGE_RUPTURE_KEY) || "[]"));
   } catch (_e) {}
+
+  try {
+    HARD = new Set(JSON.parse(localStorage.getItem(STORAGE_HARD_KEY) || "[]"));
+  } catch (_e) {}
+
+  function saveHARD() {
+    try {
+      localStorage.setItem(STORAGE_HARD_KEY, JSON.stringify([...HARD]));
+    } catch (_e) {}
+  }
 
   function saveCH() {
     try {
@@ -457,16 +470,19 @@
 
       const isChosen = CH.has(e.f);
       const isRupture = !isChosen && RUP.has(e.f);
+      const isHard = !isChosen && HARD.has(e.f);
       const chosenByName = isChosen ? CH_BY[e.f] || "" : "";
       const ruptureByName = isRupture ? RUP_BY[e.f] || "" : "";
+      const hardByName = isHard ? HARD_BY[e.f] || "" : "";
       const firstOrder = Array.isArray(e.p) && e.p.length ? e.p[0] : "";
       const extraOrders = Array.isArray(e.p) && e.p.length > 1 ? ` +${e.p.length - 1}` : "";
 
       h += `
-        <article class="product-card sep-card${isChosen ? " dn" : ""}" data-i="${i}">
+        <article class="product-card sep-card${isChosen ? " dn" : ""}${isHard ? " is-hard" : ""}" data-i="${i}">
           <div class="card-top-section">
             <div class="card-image-box" tabindex="0" role="button" title="Toque para abrir Foto e QR Code">
               ${renderProductImgHtml(e, "card-img")}
+              ${isHard ? `<span class="sep-hard-img-badge" title="${hardByName ? `Sinalizado por ${esc(hardByName)}` : "Difícil de encontrar"}"><span class="sep-hard-dot" aria-hidden="true"></span>Difícil</span>` : ""}
               ${e.q > 1 ? `<span class="sep-qty-badge">×${e.q}</span>` : ""}
               <button
                 type="button"
@@ -498,8 +514,8 @@
                 <div class="card-badges-wrap">
                   <span class="publico-tag sep-brand-badge">${esc(e.b)}</span>
                   <span class="category-inline-tag">${esc(e.g)}</span>
-                  ${chosenByName ? `<span class="sep-picker-badge is-chosen">✓ ${esc(chosenByName)}</span>` : ""}
-                  ${isRupture ? `<span class="sep-picker-badge is-rupture">⚠ ${esc(ruptureByName || "Falta")}</span>` : ""}
+                  ${chosenByName ? `<span class="sep-picker-badge is-chosen">✓ ${esc(chosenByName.split(/\s+/)[0])}</span>` : ""}
+                  ${isRupture ? `<span class="sep-picker-badge is-rupture">⚠ ${esc(ruptureByName ? ruptureByName.split(/\s+/)[0] : "Falta")}</span>` : ""}
                 </div>
               </div>
               <h2 class="product-name">${hl(e.n, T)}</h2>
@@ -637,6 +653,11 @@
         RUP.delete(e.f);
         saveRUP();
       }
+      if (HARD.has(e.f)) {
+        HARD.delete(e.f);
+        delete HARD_BY[e.f];
+        saveHARD();
+      }
       try {
         if (navigator.vibrate) navigator.vibrate(40);
       } catch (_v) {}
@@ -706,6 +727,59 @@
       const nextIdx = list.indexOf(e);
       if (nextIdx >= 0) show(nextIdx, activeModalTab);
     }
+  }
+
+  function syncHardVisualsInDom() {
+    document.querySelectorAll(".sep-card[data-i]").forEach((card) => {
+      const idx = +card.dataset.i;
+      const item = list[idx];
+      if (!item) return;
+      const isHard = !CH.has(item.f) && HARD.has(item.f);
+      card.classList.toggle("is-hard", isHard);
+      const imgBox = card.querySelector(".card-image-box");
+      if (!imgBox) return;
+      let badge = imgBox.querySelector(".sep-hard-img-badge");
+      if (isHard) {
+        const hardByName = HARD_BY[item.f] || "";
+        const titleText = hardByName ? `Sinalizado por ${hardByName}` : "Difícil de encontrar";
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "sep-hard-img-badge";
+          badge.innerHTML = `<span class="sep-hard-dot" aria-hidden="true"></span>Difícil`;
+          imgBox.appendChild(badge);
+        }
+        badge.title = titleText;
+      } else if (badge) {
+        badge.remove();
+      }
+    });
+  }
+
+  function toggleHard(e) {
+    if (!e || CH.has(e.f)) return;
+    const added = !HARD.has(e.f);
+    if (added) {
+      HARD.add(e.f);
+      try {
+        if (navigator.vibrate) navigator.vibrate([35, 35, 65]);
+      } catch (_v) {}
+    } else {
+      HARD.delete(e.f);
+      try {
+        if (navigator.vibrate) navigator.vibrate(25);
+      } catch (_v) {}
+    }
+    saveHARD();
+    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+      if (added) {
+        HARD_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
+      } else {
+        delete HARD_BY[e.f];
+      }
+      window.BuscaSkuSync.setHard(e.f, added);
+    }
+    syncHardVisualsInDom();
+    showToast(added ? "🚨 Marcado como difícil de encontrar" : "Alerta de difícil removido");
   }
 
   function copyRupturesToWhatsApp() {
@@ -786,7 +860,8 @@
         const validKeys = new Set(record.items.map((it) => it.f));
         const chForList = [...CH].filter((k) => validKeys.has(k));
         const rupForList = [...RUP].filter((k) => validKeys.has(k));
-        const ok = await window.BuscaSkuSync.publishActiveList(record, chForList, rupForList);
+        const hardForList = [...HARD].filter((k) => validKeys.has(k));
+        const ok = await window.BuscaSkuSync.publishActiveList(record, chForList, rupForList, hardForList);
         if (ok) {
           showToast(`☁️ Lista publicada para todos os aparelhos!`);
         }
@@ -1156,6 +1231,63 @@
     if (ev.target === $("#dm")) closeDetail();
   });
 
+  // Segurar no card (long-press 550ms) para marcar/desmarcar "Difícil de encontrar"
+  let longPressTimer = null;
+  let longPressCard = null;
+  let longPressStartX = 0;
+  let longPressStartY = 0;
+  let suppressCardClickUntil = 0;
+
+  function cancelLongPress() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+    if (longPressCard) {
+      longPressCard.classList.remove("is-holding");
+      longPressCard = null;
+    }
+  }
+
+  document.addEventListener("pointerdown", (ev) => {
+    if (ev.button && ev.button !== 0) return;
+    if (ev.target.closest("[data-check], [data-rup], [data-copy-sku], button, a")) return;
+    const card = ev.target.closest(".sep-card");
+    if (!card || card.dataset.i === undefined) return;
+    const item = list[+card.dataset.i];
+    if (!item || CH.has(item.f)) return;
+
+    cancelLongPress();
+    longPressCard = card;
+    longPressStartX = ev.clientX;
+    longPressStartY = ev.clientY;
+    card.classList.add("is-holding");
+
+    longPressTimer = setTimeout(() => {
+      const targetItem = list[+card.dataset.i];
+      suppressCardClickUntil = Date.now() + 500;
+      cancelLongPress();
+      if (targetItem) toggleHard(targetItem);
+    }, 550);
+  });
+
+  document.addEventListener("pointermove", (ev) => {
+    if (!longPressTimer) return;
+    const dx = Math.abs(ev.clientX - longPressStartX);
+    const dy = Math.abs(ev.clientY - longPressStartY);
+    if (dx > 10 || dy > 10) cancelLongPress();
+  });
+
+  document.addEventListener("pointerup", cancelLongPress);
+  document.addEventListener("pointercancel", cancelLongPress);
+  document.addEventListener("scroll", cancelLongPress, { passive: true, capture: true });
+
+  document.addEventListener("contextmenu", (ev) => {
+    if (ev.target.closest(".sep-card")) {
+      ev.preventDefault();
+    }
+  });
+
   document.addEventListener("click", (ev) => {
     const checkBtn = ev.target.closest("[data-check]");
     if (checkBtn) {
@@ -1211,6 +1343,7 @@
 
     const card = ev.target.closest(".sep-card");
     if (card && card.dataset.i !== undefined) {
+      if (Date.now() < suppressCardClickUntil) return;
       tap(+card.dataset.i, card);
       return;
     }
@@ -1889,22 +2022,37 @@
       if (!Array.isArray(remote.items) || remote.items.length === 0) return;
 
       const isNewList = remote.id && remote.id !== activePdfId;
-      CH = new Set(remote.chosenKeys || []);
-      RUP = new Set(remote.ruptureKeys || []);
+      const nextCH = new Set(remote.chosenKeys || []);
+      const nextRUP = new Set(remote.ruptureKeys || []);
+      const nextHARD = new Set(remote.hardKeys || []);
+
+      const chChanged =
+        nextCH.size !== CH.size || [...nextCH].some((k) => !CH.has(k));
+      const rupChanged =
+        nextRUP.size !== RUP.size || [...nextRUP].some((k) => !RUP.has(k));
+
+      CH = nextCH;
+      RUP = nextRUP;
+      HARD = nextHARD;
       CH_BY = remote.chosenBy || {};
       RUP_BY = remote.ruptureBy || {};
+      HARD_BY = remote.hardBy || {};
       saveCH();
       saveRUP();
+      saveHARD();
 
       if (isNewList) {
         applyLoadedRecord(remote, false);
         const byInfo = remote.uploadedBy ? ` por ${remote.uploadedBy}` : "";
         showToast(`Lista sincronizada${byInfo}: ${remote.name || "PDF"} (${remote.items.length} itens)`);
-      } else {
+      } else if (chChanged || rupChanged) {
         render();
         if (!$("#dm").hidden && list[cur]) {
           show(cur, activeModalTab);
         }
+      } else {
+        // Apenas marcação de "Difícil" mudou — atualiza direto no card sem redesenhar a grade inteira (sem piscar!)
+        syncHardVisualsInDom();
       }
       if (modal && !modal.hidden) {
         renderTeamModal();

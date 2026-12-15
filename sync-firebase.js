@@ -158,6 +158,7 @@
     if (typeof stateCallback !== "function") return;
     const chosen = parseMarkMap(currentState && currentState.chosen);
     const rupture = parseMarkMap(currentState && currentState.rupture);
+    const hard = parseMarkMap(currentState && currentState.hard);
     const onlineUsers = getOnlineUsersFromState();
 
     try {
@@ -168,6 +169,8 @@
           chosenBy: chosen.byMap,
           ruptureKeys: rupture.keys,
           ruptureBy: rupture.byMap,
+          hardKeys: hard.keys,
+          hardBy: hard.byMap,
           onlineUsers,
         },
         { type: changeType }
@@ -179,20 +182,21 @@
 
   function applyPathUpdate(path, data) {
     if (!path || path === "/") {
-      currentState = data && typeof data === "object" ? data : { chosen: {}, rupture: {}, presence: {} };
+      currentState = data && typeof data === "object" ? data : { chosen: {}, rupture: {}, hard: {}, presence: {} };
       if (!currentState.chosen || typeof currentState.chosen !== "object") currentState.chosen = {};
       if (!currentState.rupture || typeof currentState.rupture !== "object") currentState.rupture = {};
+      if (!currentState.hard || typeof currentState.hard !== "object") currentState.hard = {};
       if (!currentState.presence || typeof currentState.presence !== "object") currentState.presence = {};
       emitState("list");
       emitStatus("connected");
       return;
     }
 
-    if (!currentState) currentState = { chosen: {}, rupture: {}, presence: {} };
+    if (!currentState) currentState = { chosen: {}, rupture: {}, hard: {}, presence: {} };
     const parts = path.replace(/^\/+/, "").split("/");
     const rootKey = parts[0];
 
-    if (rootKey === "chosen" || rootKey === "rupture") {
+    if (rootKey === "chosen" || rootKey === "rupture" || rootKey === "hard") {
       if (parts.length === 1) {
         currentState[rootKey] = data && typeof data === "object" ? data : {};
       } else {
@@ -355,7 +359,7 @@
     connectStream();
   }
 
-  async function publishActiveList(record, chosenArray, ruptureArray) {
+  async function publishActiveList(record, chosenArray, ruptureArray, hardArray) {
     const dbUrl = getDbUrl();
     if (!dbUrl || !record) return false;
 
@@ -368,6 +372,11 @@
     const ruptureMap = {};
     (ruptureArray || []).forEach((k) => {
       ruptureMap[encodeKey(k)] = { by: myName, at: Date.now() };
+    });
+
+    const hardMap = {};
+    (hardArray || []).forEach((k) => {
+      hardMap[encodeKey(k)] = { by: myName, at: Date.now() };
     });
 
     const presenceMap = (currentState && currentState.presence) ? currentState.presence : {};
@@ -388,6 +397,7 @@
       pageCount: record.pageCount || 1,
       chosen: chosenMap,
       rupture: ruptureMap,
+      hard: hardMap,
       presence: presenceMap,
       uploadedBy: myName,
       updatedAt: Date.now(),
@@ -422,6 +432,9 @@
       if (isChosen) {
         reqs.push(
           fetch(`${dbUrl}/${ACTIVE_PATH}/rupture/${encodeURIComponent(safeKey)}.json`, {
+            method: "DELETE",
+          }),
+          fetch(`${dbUrl}/${ACTIVE_PATH}/hard/${encodeURIComponent(safeKey)}.json`, {
             method: "DELETE",
           })
         );
@@ -462,6 +475,24 @@
     }
   }
 
+  async function setHard(itemKey, isHard) {
+    const dbUrl = getDbUrl();
+    if (!dbUrl || !itemKey) return false;
+    const safeKey = encodeKey(itemKey);
+    const body = JSON.stringify({ by: getUserName() || "Separador", at: Date.now() });
+    try {
+      await fetch(`${dbUrl}/${ACTIVE_PATH}/hard/${encodeURIComponent(safeKey)}.json`, {
+        method: isHard ? "PUT" : "DELETE",
+        headers: isHard ? { "Content-Type": "application/json" } : undefined,
+        body: isHard ? body : undefined,
+      });
+      return true;
+    } catch (err) {
+      console.error("[BuscaSkuSync] Erro ao sincronizar difícil:", err);
+      return false;
+    }
+  }
+
   window.addEventListener("pagehide", removePresence);
   window.addEventListener("beforeunload", removePresence);
   document.addEventListener("visibilitychange", function () {
@@ -481,5 +512,6 @@
     publishActiveList,
     setChosen,
     setRupture,
+    setHard,
   };
 })();

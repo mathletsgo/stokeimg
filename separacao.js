@@ -13,6 +13,7 @@
   const STORAGE_CHOSEN_KEY = "bp-ch";
   const STORAGE_RUPTURE_KEY = "bp-rup";
   const STORAGE_HARD_KEY = "bp-hard";
+  const STORAGE_NOTIF_KEY = "buscasku_order_notif_v1";
   const IDB_NAME = "buscasku_pdf_history_v1";
   const IDB_STORE = "pdfs";
   const MAX_HISTORY_ITEMS = 15;
@@ -97,7 +98,7 @@
   let groupByOrder = false;
   try {
     groupByOrder = localStorage.getItem("bp-group-order") === "1";
-  } catch (_e) {}
+  } catch (_e) { }
   let isFiltersOpen = true;
   const SLA_SOON_MS = 2 * 60 * 60 * 1000; // 2h antes de vencer
   let list = [];
@@ -113,8 +114,32 @@
   let lastScannedCode = "";
   let lastScannedAt = 0;
 
+  function normalizeEanDigits(val) {
+    return String(val || "").replace(/\D/g, "");
+  }
+
+  function stripLeadingZeros(digits) {
+    return digits.replace(/^0+/, "");
+  }
+
   // Índice rápido do catálogo BuscaSKU (11 chars -> SKU completo 12 dígitos + EAN completo)
+  // e índice reverso por EAN (exato e sem zeros à esquerda -> lista de c11)
   const catalogBy11 = new Map();
+  const catalogByEan = new Map();
+  function addCatalogEan(eanDigits, c11) {
+    if (!eanDigits || eanDigits.length < 8) return;
+    const keys = [eanDigits];
+    const noZero = stripLeadingZeros(eanDigits);
+    if (noZero.length >= 8 && noZero !== eanDigits) keys.push(noZero);
+    for (const k of keys) {
+      let arr = catalogByEan.get(k);
+      if (!arr) {
+        arr = [];
+        catalogByEan.set(k, arr);
+      }
+      if (!arr.includes(c11)) arr.push(c11);
+    }
+  }
   (function buildCatalogLookup() {
     const cat = window.__CATALOGO_UNIFICADO__;
     if (!cat || !Array.isArray(cat.items)) return;
@@ -122,10 +147,13 @@
       const row = cat.items[i];
       const code = String(row[0] || "").trim().toUpperCase();
       if (code.length >= 11) {
-        catalogBy11.set(code.slice(0, 11), {
+        const c11 = code.slice(0, 11);
+        const ean = row[9] ? String(row[9]).trim() : "";
+        catalogBy11.set(c11, {
           fullSku: code,
-          ean: row[9] ? String(row[9]).trim() : "",
+          ean,
         });
+        if (ean) addCatalogEan(normalizeEanDigits(ean), c11);
       }
     }
   })();
@@ -146,32 +174,32 @@
 
   try {
     CH = new Set(JSON.parse(localStorage.getItem(STORAGE_CHOSEN_KEY) || "[]"));
-  } catch (_e) {}
+  } catch (_e) { }
 
   try {
     RUP = new Set(JSON.parse(localStorage.getItem(STORAGE_RUPTURE_KEY) || "[]"));
-  } catch (_e) {}
+  } catch (_e) { }
 
   try {
     HARD = new Set(JSON.parse(localStorage.getItem(STORAGE_HARD_KEY) || "[]"));
-  } catch (_e) {}
+  } catch (_e) { }
 
   function saveHARD() {
     try {
       localStorage.setItem(STORAGE_HARD_KEY, JSON.stringify([...HARD]));
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function saveCH() {
     try {
       localStorage.setItem(STORAGE_CHOSEN_KEY, JSON.stringify([...CH]));
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function saveRUP() {
     try {
       localStorage.setItem(STORAGE_RUPTURE_KEY, JSON.stringify([...RUP]));
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function showToast(msg) {
@@ -584,11 +612,10 @@
             </div>
             <h2 class="product-name">${hl(e.n, T)}</h2>
             <div class="card-details-lines">
-              <div class="detail-line"><span class="detail-label">Tam.:</span> <span class="detail-value">${
-                getSizeColorClass(e.s)
-                  ? `<span class="sep-size-badge ${getSizeColorClass(e.s)}">${esc(e.s)}</span>`
-                  : esc(e.s)
-              }${qty > 1 ? ` · ×${qty}` : ""}</span></div>
+              <div class="detail-line"><span class="detail-label">Tam.:</span> <span class="detail-value">${getSizeColorClass(e.s)
+        ? `<span class="sep-size-badge ${getSizeColorClass(e.s)}">${esc(e.s)}</span>`
+        : esc(e.s)
+      }${qty > 1 ? ` · ×${qty}` : ""}</span></div>
               <div class="detail-line"><span class="detail-label">Cor:</span> <span class="detail-value">${esc(cap(e.c))}</span></div>
               ${firstOrder ? `<div class="sep-card-pedido">Ped. ${esc(firstOrder)}${extraOrders}</div>` : ""}
               ${!o.hideOrderLine && sla.level !== "none" ? `<div class="sep-sla-badge is-${sla.level}" data-sla-dl="${e.dl}" title="${esc(sla.title)}">${esc(sla.label)}</div>` : ""}
@@ -698,17 +725,14 @@
 
       let h = "";
       if (!groups.length) {
-        h = `<div class="sep-empty-msg">${
-          onlyPending
-            ? "Tudo separado nesta seleção! 🎉"
-            : `Nenhum produto encontrado${
-                q.trim() ? " para “" + esc(q.trim()) + "”" : ""
-              }.<br>Tente menos palavras ou digite o código.`
-        }${
-          G || B || onlyPending || onlyUrgent
+        h = `<div class="sep-empty-msg">${onlyPending
+          ? "Tudo separado nesta seleção! 🎉"
+          : `Nenhum produto encontrado${q.trim() ? " para “" + esc(q.trim()) + "”" : ""
+          }.<br>Tente menos palavras ou digite o código.`
+          }${G || B || onlyPending || onlyUrgent
             ? '<br><button type="button" data-a="clr">Limpar filtros</button>'
             : ""
-        }</div>`;
+          }</div>`;
       } else {
         const doneGroupsCount = groups.filter((g) => g.allDone).length;
         let renderedDoneDivider = false;
@@ -778,17 +802,14 @@
 
     let h = "";
     if (!list.length) {
-      h = `<div class="sep-empty-msg">${
-        onlyPending
-          ? "Tudo separado nesta seleção! 🎉"
-          : `Nenhum produto encontrado${
-              q.trim() ? " para “" + esc(q.trim()) + "”" : ""
-            }.<br>Tente menos palavras ou digite o código.`
-      }${
-        G || B || onlyPending || onlyUrgent
+      h = `<div class="sep-empty-msg">${onlyPending
+        ? "Tudo separado nesta seleção! 🎉"
+        : `Nenhum produto encontrado${q.trim() ? " para “" + esc(q.trim()) + "”" : ""
+        }.<br>Tente menos palavras ou digite o código.`
+        }${G || B || onlyPending || onlyUrgent
           ? '<br><button type="button" data-a="clr">Limpar filtros</button>'
           : ""
-      }</div>`;
+        }</div>`;
     }
 
     list.forEach((e, i) => {
@@ -796,11 +817,10 @@
         h += `<div class="sep-section-divider"><span>✓ Escolhidos (${ca.length})</span><button type="button" data-a="unch">Desmarcar todos</button></div>`;
       }
       if (i === nf && q.trim() && nf < np) {
-        h += `<div class="sep-section-divider"><span>${
-          nf
-            ? "Parecidos (faltou alguma palavra)"
-            : "Nenhum resultado exato — mais parecidos:"
-        }</span></div>`;
+        h += `<div class="sep-section-divider"><span>${nf
+          ? "Parecidos (faltou alguma palavra)"
+          : "Nenhum resultado exato — mais parecidos:"
+          }</span></div>`;
       }
 
       h += renderCardHtml(e, i, T, now);
@@ -923,7 +943,7 @@
       }
       try {
         if (navigator.vibrate) navigator.vibrate(40);
-      } catch (_v) {}
+      } catch (_v) { }
     } else {
       CH.delete(e.f);
     }
@@ -970,7 +990,7 @@
       }
       try {
         if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
-      } catch (_v) {}
+      } catch (_v) { }
     } else {
       RUP.delete(e.f);
     }
@@ -1025,12 +1045,12 @@
       HARD.add(e.f);
       try {
         if (navigator.vibrate) navigator.vibrate([35, 35, 65]);
-      } catch (_v) {}
+      } catch (_v) { }
     } else {
       HARD.delete(e.f);
       try {
         if (navigator.vibrate) navigator.vibrate(25);
-      } catch (_v) {}
+      } catch (_v) { }
     }
     saveHARD();
     if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
@@ -1328,7 +1348,7 @@
         tx.onerror = () => resolve();
       });
       db.close();
-    } catch (_err) {}
+    } catch (_err) { }
     await refreshHistoryUI();
     showToast("Arquivo removido do histórico");
   }
@@ -1343,7 +1363,7 @@
         tx.onerror = () => resolve();
       });
       db.close();
-    } catch (_err) {}
+    } catch (_err) { }
     await refreshHistoryUI();
     closeHistoryModal();
     showToast("Histórico limpo");
@@ -1453,13 +1473,13 @@
       if (meta) meta.setAttribute("content", "#d90429");
       try {
         localStorage.setItem(STORAGE_THEME_KEY, "light");
-      } catch (_e) {}
+      } catch (_e) { }
     } else {
       document.documentElement.setAttribute("data-theme", "dark");
       if (meta) meta.setAttribute("content", "#0f172a");
       try {
         localStorage.setItem(STORAGE_THEME_KEY, "dark");
-      } catch (_e) {}
+      } catch (_e) { }
     }
   }
 
@@ -1710,9 +1730,9 @@
       osc.start();
       setTimeout(() => {
         osc.stop();
-        ctx.close().catch(() => {});
+        ctx.close().catch(() => { });
       }, isSuccess ? 110 : 220);
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function setScanStatus(msg, state) {
@@ -1728,28 +1748,57 @@
     const clean = String(rawCode || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
     if (clean.length < 5) return null;
 
+    const findPref = (predicate) => D.find((e) => !CH.has(e.f) && predicate(e)) || D.find(predicate);
+
     // 1. Match exato por SKU completo (12 dig), SKU PDF (11 dig) ou EAN completo
-    let hit = D.find(
+    let hit = findPref(
       (e) =>
         e.skuFull === clean ||
         e.f.replace(/\s+/g, "").toUpperCase() === clean ||
-        (e.eanFull && e.eanFull.replace(/\D/g, "") === clean)
+        (e.eanFull && normalizeEanDigits(e.eanFull) === clean) ||
+        (e.e && normalizeEanDigits(e.e) === clean)
     );
     if (hit) return hit;
 
-    // 2. Match por prefixo de EAN (quando o PDF truncou os 2 últimos dígitos do EAN)
+    // 2. Match robusto de EAN-13 / EAN-8 / UPC-A (12 dig) / GTIN-14 (ignora zeros à esquerda)
     if (/^\d{8,14}$/.test(clean)) {
-      hit = D.find((e) => {
-        const pdfEan = String(e.e || "").replace(/\D/g, "");
-        return pdfEan.length >= 8 && clean.startsWith(pdfEan);
+      const cleanNoZero = stripLeadingZeros(clean);
+
+      // 2a. Compara EAN do item (catálogo ou Linx/PDF) ignorando zeros à esquerda
+      hit = findPref((e) => {
+        const candidates = [normalizeEanDigits(e.eanFull), normalizeEanDigits(e.e)];
+        for (const cand of candidates) {
+          if (cand.length < 8) continue;
+          if (cand === clean || stripLeadingZeros(cand) === cleanNoZero) return true;
+        }
+        return false;
+      });
+      if (hit) return hit;
+
+      // 2b. Busca reversa no catálogo BuscaSKU (EAN -> SKU 11 dígitos -> item na lista)
+      const catC11s = catalogByEan.get(clean) || catalogByEan.get(cleanNoZero);
+      if (catC11s && catC11s.length) {
+        hit = findPref((e) => catC11s.includes(e.f.replace(/\s+/g, "").toUpperCase()));
+        if (hit) return hit;
+      }
+
+      // 2c. Match por prefixo de EAN (quando o PDF truncou os 2 últimos dígitos do EAN)
+      hit = findPref((e) => {
+        const candidates = [normalizeEanDigits(e.e), normalizeEanDigits(e.eanFull)];
+        for (const pdfEan of candidates) {
+          if (pdfEan.length < 8) continue;
+          const pdfNoZero = stripLeadingZeros(pdfEan);
+          if (clean.startsWith(pdfEan) || (pdfNoZero.length >= 8 && cleanNoZero.startsWith(pdfNoZero))) {
+            return true;
+          }
+        }
+        return false;
       });
       if (hit) return hit;
     }
 
     // 3. Match por SKU de 6 dígitos (prioriza pendente)
-    hit =
-      D.find((e) => !CH.has(e.f) && e.k.toUpperCase() === clean) ||
-      D.find((e) => e.k.toUpperCase() === clean);
+    hit = findPref((e) => e.k.toUpperCase() === clean);
     return hit || null;
   }
 
@@ -1767,7 +1816,7 @@
       playBeep(false);
       try {
         if (navigator.vibrate) navigator.vibrate([90, 50, 90]);
-      } catch (_v) {}
+      } catch (_v) { }
       setScanStatus(`✕ Código "${clean}" não está nesta lista!`, "err");
       showToast("Código não encontrado nesta lista");
       return;
@@ -1797,7 +1846,7 @@
     playBeep(true);
     try {
       if (navigator.vibrate) navigator.vibrate(70);
-    } catch (_v) {}
+    } catch (_v) { }
 
     setScanStatus(
       alreadyChosen
@@ -1831,8 +1880,8 @@
         instance
           .stop()
           .then(() => instance.clear())
-          .catch(() => {});
-      } catch (_e) {}
+          .catch(() => { });
+      } catch (_e) { }
     }
     const readerEl = $("#scan-html5-reader");
     if (readerEl) {
@@ -1857,14 +1906,14 @@
 
     const formats = window.Html5QrcodeSupportedFormats
       ? [
-          window.Html5QrcodeSupportedFormats.EAN_13,
-          window.Html5QrcodeSupportedFormats.EAN_8,
-          window.Html5QrcodeSupportedFormats.CODE_128,
-          window.Html5QrcodeSupportedFormats.UPC_A,
-          window.Html5QrcodeSupportedFormats.UPC_E,
-          window.Html5QrcodeSupportedFormats.QR_CODE,
-          window.Html5QrcodeSupportedFormats.ITF,
-        ]
+        window.Html5QrcodeSupportedFormats.EAN_13,
+        window.Html5QrcodeSupportedFormats.EAN_8,
+        window.Html5QrcodeSupportedFormats.CODE_128,
+        window.Html5QrcodeSupportedFormats.UPC_A,
+        window.Html5QrcodeSupportedFormats.UPC_E,
+        window.Html5QrcodeSupportedFormats.QR_CODE,
+        window.Html5QrcodeSupportedFormats.ITF,
+      ]
       : undefined;
 
     html5Scanner = new window.Html5Qrcode("scan-html5-reader", {
@@ -1878,7 +1927,7 @@
       (decodedText) => {
         handleScannedCode(decodedText);
       },
-      () => {}
+      () => { }
     );
     setScanStatus("Aponte a câmera para o código de barras ou QR Code", "");
     return true;
@@ -1930,8 +1979,17 @@
         video.srcObject = scanStream;
         await video.play();
 
+        const desiredFormats = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "qr_code", "itf"];
+        let activeFormats = desiredFormats;
+        if (typeof window.BarcodeDetector.getSupportedFormats === "function") {
+          try {
+            const supported = await window.BarcodeDetector.getSupportedFormats();
+            const filtered = desiredFormats.filter((f) => supported.includes(f));
+            if (filtered.length) activeFormats = filtered;
+          } catch (_f) { }
+        }
         const detector = new window.BarcodeDetector({
-          formats: ["ean_13", "ean_8", "code_128", "qr_code", "upc_a", "upc_e", "itf"],
+          formats: activeFormats,
         });
         setScanStatus("Aponte a câmera para o código de barras ou QR Code", "");
 
@@ -1944,7 +2002,7 @@
                 handleScannedCode(codes[0].rawValue);
               }
             }
-          } catch (_e) {}
+          } catch (_e) { }
           scanRafId = requestAnimationFrame(loop);
         };
         scanRafId = requestAnimationFrame(loop);
@@ -2004,7 +2062,7 @@
       groupByOrder = !groupByOrder;
       try {
         localStorage.setItem("bp-group-order", groupByOrder ? "1" : "0");
-      } catch (_e) {}
+      } catch (_e) { }
       render();
     });
   }
@@ -2274,6 +2332,201 @@
       }
     }
 
+    // --- Notificações de novos pedidos (somente celular / PWA mobile) ---
+    const notifBtn = $("#notif-toggle-btn");
+    const notifLabel = $("#notif-toggle-label");
+    let knownOrderIds = new Set();
+    let hasInitializedOrders = false;
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    function isMobileDevice() {
+      try {
+        if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean") {
+          if (navigator.userAgentData.mobile) return true;
+        }
+        const ua = navigator.userAgent || "";
+        if (/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)) return true;
+        if (
+          window.matchMedia &&
+          window.matchMedia("(pointer: coarse)").matches &&
+          window.innerWidth <= 1024
+        ) {
+          return true;
+        }
+      } catch (_e) {}
+      return false;
+    }
+
+    const canUseMobileNotif =
+      isMobileDevice() && typeof window.Notification !== "undefined";
+
+    function isOrderNotifActive() {
+      if (!canUseMobileNotif) return false;
+      try {
+        return (
+          window.Notification.permission === "granted" &&
+          localStorage.getItem(STORAGE_NOTIF_KEY) === "on"
+        );
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function updateNotifButtonUI() {
+      if (!notifBtn) return;
+      if (!canUseMobileNotif) {
+        notifBtn.hidden = true;
+        return;
+      }
+      notifBtn.hidden = false;
+      const active = isOrderNotifActive();
+      notifBtn.classList.toggle("is-active", active);
+      if (notifLabel) {
+        notifLabel.textContent = active ? "Alertas ON" : "Alertas";
+      }
+    }
+
+    function formatOrderValueBRL(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n <= 0) return "Valor n/d";
+      try {
+        return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      } catch (_e) {
+        return `R$ ${n.toFixed(2).replace(".", ",")}`;
+      }
+    }
+
+    function formatOrderDeadlineText(dlMs) {
+      const dl = Number(dlMs || 0);
+      if (!Number.isFinite(dl) || dl <= 0) return "sem prazo";
+      const diff = dl - Date.now();
+      const dt = new Date(dl);
+      const hhmm = `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+      if (diff <= 0) {
+        return `ATRASADO há ${formatDurationShort(diff)} (${hhmm})`;
+      }
+      return `expira em ${formatDurationShort(diff)} (até ${hhmm})`;
+    }
+
+    function dispatchMobileOrderNotification(title, body, tag, orderId) {
+      if (!isOrderNotifActive()) return;
+      const options = {
+        body,
+        icon: "logo.svg?v=12",
+        badge: "logo.svg?v=12",
+        tag: tag || "buscasku-new-order",
+        renotify: true,
+        vibrate: [200, 100, 200],
+        data: { url: "./separacao.html", orderId: orderId || "" },
+      };
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) => {
+            if (reg && typeof reg.showNotification === "function") {
+              return reg.showNotification(title, options);
+            }
+            new window.Notification(title, options);
+          })
+          .catch(() => {
+            try {
+              new window.Notification(title, options);
+            } catch (_e) {}
+          });
+      } else {
+        try {
+          new window.Notification(title, options);
+        } catch (_e) {}
+      }
+    }
+
+    function checkAndNotifyNewOrders(remote) {
+      if (!remote || !remote.orders || typeof remote.orders !== "object") return;
+      const entries = Object.entries(remote.orders);
+      if (!hasInitializedOrders) {
+        knownOrderIds = new Set(entries.map(([id]) => id));
+        hasInitializedOrders = true;
+        return;
+      }
+
+      const newOrders = [];
+      for (const [id, info] of entries) {
+        if (!knownOrderIds.has(id)) {
+          newOrders.push([id, info || {}]);
+        }
+        knownOrderIds.add(id);
+      }
+
+      if (newOrders.length === 0 || !isOrderNotifActive()) return;
+
+      if (newOrders.length <= 3) {
+        for (const [id, info] of newOrders) {
+          const tipo =
+            info.t === "PICKUP"
+              ? " · Retirada"
+              : info.t === "SHIPMENT"
+                ? " · Envio"
+                : "";
+          const title = `Novo pedido #${id}${tipo}`;
+          const prazo = formatOrderDeadlineText(info.dl);
+          const valor = formatOrderValueBRL(info.v);
+          const body = `Prazo: ${prazo} · Valor: ${valor}`;
+          dispatchMobileOrderNotification(title, body, `buscasku-order-${id}`, id);
+        }
+      } else {
+        let minDl = Infinity;
+        let totalVal = 0;
+        for (const [, info] of newOrders) {
+          const dl = Number(info.dl || 0);
+          if (dl > 0 && dl < minDl) minDl = dl;
+          const v = Number(info.v || 0);
+          if (Number.isFinite(v) && v > 0) totalVal += v;
+        }
+        const title = `${newOrders.length} novos pedidos caíram!`;
+        const prazo = Number.isFinite(minDl)
+          ? formatOrderDeadlineText(minDl)
+          : "sem prazo";
+        const body = `Mais urgente: ${prazo} · Total: ${formatOrderValueBRL(totalVal)}`;
+        dispatchMobileOrderNotification(title, body, "buscasku-orders-batch", "");
+      }
+    }
+
+    if (notifBtn && canUseMobileNotif) {
+      updateNotifButtonUI();
+      notifBtn.addEventListener("click", async () => {
+        if (isOrderNotifActive()) {
+          try {
+            localStorage.setItem(STORAGE_NOTIF_KEY, "off");
+          } catch (_e) {}
+          updateNotifButtonUI();
+          showToast("Alertas de novos pedidos desativados");
+          return;
+        }
+
+        let perm = window.Notification.permission;
+        if (perm === "default") {
+          try {
+            perm = await window.Notification.requestPermission();
+          } catch (_e) {
+            perm = "denied";
+          }
+        }
+
+        if (perm === "granted") {
+          try {
+            localStorage.setItem(STORAGE_NOTIF_KEY, "on");
+          } catch (_e) {}
+          updateNotifButtonUI();
+          showToast("Alertas de novos pedidos ativados no celular");
+        } else {
+          updateNotifButtonUI();
+          showToast("Notificações bloqueadas no navegador. Libere nas configurações do Chrome.");
+        }
+      });
+    }
+
     function applyRemoteState(remote, meta) {
       if (!remote) return;
       if (Array.isArray(remote.onlineUsers)) {
@@ -2286,6 +2539,8 @@
       const isLinx = remote.source === "linx";
       const remoteItems = Array.isArray(remote.items) ? remote.items : [];
       if (!isLinx && remoteItems.length === 0) return;
+
+      checkAndNotifyNewOrders(remote);
 
       const isNewList = remote.id && remote.id !== activePdfId;
       const nextCH = new Set(remote.chosenKeys || []);

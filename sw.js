@@ -1,5 +1,5 @@
 /* BuscaSKU — Service Worker Offline-First (PWA) */
-const STATIC_CACHE = "buscasku-static-v40";
+const STATIC_CACHE = "buscasku-static-v42";
 const IMG_CACHE = "buscasku-img-v1";
 const CORE_ASSETS = [
   "./",
@@ -113,5 +113,26 @@ self.addEventListener("fetch", (event) => {
         .catch(() => cached);
       return cached || networkFetch;
     })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl =
+    (event.notification.data && event.notification.data.url) || "./separacao.html";
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clientList) => {
+        for (const client of clientList) {
+          if (client.url && client.url.includes("separacao.html") && "focus" in client) {
+            return client.focus();
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+        return undefined;
+      })
   );
 });

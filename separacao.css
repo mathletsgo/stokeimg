@@ -23,6 +23,30 @@
   background: var(--brand-primary-dark) !important;
 }
 
+.sep-notif-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sep-notif-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.sep-notif-pill.is-active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #10b981;
+}
+
+:root[data-theme="dark"] .sep-notif-pill.is-active {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #34d399;
+}
+
 .sep-chips-row {
   display: flex;
   align-items: center;
@@ -199,16 +223,28 @@
 
 /* Efeito ao marcar card como escolhido (pop + ripple verde + brilho + saída suave) */
 @keyframes sepCheckPop {
-  0% { transform: scale(0.75); }
-  45% { transform: scale(1.32); }
-  75% { transform: scale(0.94); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.75);
+  }
+
+  45% {
+    transform: scale(1.32);
+  }
+
+  75% {
+    transform: scale(0.94);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes sepCheckRipple {
   0% {
     box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
   }
+
   100% {
     box-shadow: 0 0 0 18px rgba(34, 197, 94, 0);
   }
@@ -219,10 +255,12 @@
     transform: scale(1);
     box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.85), 0 8px 24px rgba(22, 163, 74, 0.28);
   }
+
   40% {
     transform: scale(1.02);
     box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.9), 0 12px 28px rgba(22, 163, 74, 0.35);
   }
+
   100% {
     transform: scale(0.93) translateY(8px);
     opacity: 0.35;
@@ -231,9 +269,18 @@
 }
 
 @keyframes sepProgressPulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.015); box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 .sep-card.is-just-chosen {
@@ -1119,9 +1166,17 @@ html[data-theme="dark"] .sep-picker-badge.is-rupture {
 }
 
 @keyframes sepLivePulse {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
-  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+
+  70% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
 }
 
 /* Modal da Equipe Online */
@@ -1375,8 +1430,17 @@ html[data-theme="dark"] .sep-team-name-input {
 }
 
 @keyframes sepHardBlink {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.75); }
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
 }
 
 /* Estado de segurar o card (long-press para marcar como difícil) */

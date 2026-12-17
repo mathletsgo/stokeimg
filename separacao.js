@@ -33,6 +33,9 @@
     "123566": "Ramom Alves Souza",
     "127298": "Tulio Guimaraes de Lima",
     "107624": "Kerven Oliveira Miranda",
+    "101610": "Mateus Sup",
+    "101875": "Eliene Fernandes de Franca",
+    "33656": "Diego Bernardes de Oliveira",
   };
   const IDB_NAME = "buscasku_pdf_history_v1";
   const IDB_STORE = "pdfs";

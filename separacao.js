@@ -17,6 +17,7 @@
   const STORAGE_NOTIF_KEY = "buscasku_order_notif_v1";
   const STORAGE_OMS_AUTH_KEY = "buscasku_oms_auth_v1";
   const OMS_AUTH_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
+  const OMS_DEFAULT_PASS_B64 = "MDEwMg==";
   const ALLOWED_OMS_MATRICULAS = {
     "124110": "Mauricio Alves Pugas",
     "281290": "Debora do Prado Gomes",
@@ -2825,6 +2826,7 @@
       const gate = $("#oms-auth-gate");
       const form = $("#oms-auth-form");
       const input = $("#oms-auth-input");
+      const passInput = $("#oms-auth-pass");
       const errEl = $("#oms-auth-error");
       const logoutBtn = $("#oms-logout-btn");
 
@@ -2839,6 +2841,7 @@
           }
           closeTeamModal();
           if (input) input.value = "";
+          if (passInput) passInput.value = "";
           if (errEl) errEl.hidden = true;
           if (gate) gate.hidden = false;
           if (input) setTimeout(() => input.focus(), 60);
@@ -2850,6 +2853,7 @@
         form.addEventListener("submit", (ev) => {
           ev.preventDefault();
           const rawVal = input ? input.value.trim().replace(/\s+/g, "") : "";
+          const rawPass = passInput ? passInput.value.trim() : "";
           const matchedName = ALLOWED_OMS_MATRICULAS[rawVal];
           if (!matchedName) {
             if (errEl) {
@@ -2859,6 +2863,23 @@
             if (input) {
               input.focus();
               input.select();
+            }
+            return;
+          }
+          let okPass = false;
+          try {
+            okPass = btoa(rawPass) === OMS_DEFAULT_PASS_B64;
+          } catch (_e) {
+            okPass = false;
+          }
+          if (!okPass) {
+            if (errEl) {
+              errEl.textContent = "Senha incorreta.";
+              errEl.hidden = false;
+            }
+            if (passInput) {
+              passInput.focus();
+              passInput.select();
             }
             return;
           }

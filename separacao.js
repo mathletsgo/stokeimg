@@ -15,6 +15,25 @@
   const STORAGE_RUPTURE_KEY = "bp-rup";
   const STORAGE_HARD_KEY = "bp-hard";
   const STORAGE_NOTIF_KEY = "buscasku_order_notif_v1";
+  const STORAGE_OMS_AUTH_KEY = "buscasku_oms_auth_v1";
+  const OMS_AUTH_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
+  const ALLOWED_OMS_MATRICULAS = {
+    "124110": "Mauricio Alves Pugas",
+    "281290": "Debora do Prado Gomes",
+    "105696": "Flaviane Pereira de Freitas",
+    "122244": "Mateus Serrano Menez de Castro",
+    "127039": "Guilherme Augusto Vieira Silva",
+    "114735": "Bruna Mota de Oliveira",
+    "122265": "Gustavo de Paula e Souza",
+    "127041": "Amanda Caroline dos Santos Soares",
+    "123098": "John Herbert dos Santos Silva",
+    "112623": "Diego Henrique Guedes Guimaraes",
+    "123866": "Robison Correa da Silva",
+    "108523": "Daniel Barbosa da Silva",
+    "123566": "Ramom Alves Souza",
+    "127298": "Tulio Guimaraes de Lima",
+    "107624": "Kerven Oliveira Miranda",
+  };
   const IDB_NAME = "buscasku_pdf_history_v1";
   const IDB_STORE = "pdfs";
   const MAX_HISTORY_ITEMS = 15;
@@ -2748,14 +2767,99 @@
       });
     }
 
-    if (sync.isConfigured()) {
-      sync.subscribe(applyRemoteState, updateStatusPill);
-      if (!sync.getUserName()) {
-        setTimeout(() => openTeamModal(true), 450);
+    function getValidOmsSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_OMS_AUTH_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.matricula || !parsed.expiresAt) return null;
+        if (Date.now() >= Number(parsed.expiresAt)) {
+          localStorage.removeItem(STORAGE_OMS_AUTH_KEY);
+          return null;
+        }
+        const allowedName = ALLOWED_OMS_MATRICULAS[String(parsed.matricula)];
+        if (!allowedName) {
+          localStorage.removeItem(STORAGE_OMS_AUTH_KEY);
+          return null;
+        }
+        return {
+          matricula: String(parsed.matricula),
+          name: allowedName,
+          expiresAt: Number(parsed.expiresAt),
+        };
+      } catch (_e) {
+        return null;
       }
-    } else {
-      updateStatusPill("unconfigured");
     }
+
+    function saveOmsSession(matricula, name) {
+      const session = {
+        matricula: String(matricula),
+        name: String(name),
+        expiresAt: Date.now() + OMS_AUTH_TTL_MS,
+      };
+      try {
+        localStorage.setItem(STORAGE_OMS_AUTH_KEY, JSON.stringify(session));
+      } catch (_e) {}
+      return session;
+    }
+
+    let syncStarted = false;
+    function startAuthorizedSync(session) {
+      if (session && session.name) {
+        sync.setUserName(session.name);
+      }
+      if (syncStarted) return;
+      syncStarted = true;
+      if (sync.isConfigured()) {
+        sync.subscribe(applyRemoteState, updateStatusPill);
+      } else {
+        updateStatusPill("unconfigured");
+      }
+    }
+
+    (function initOmsAuthGate() {
+      const gate = $("#oms-auth-gate");
+      const form = $("#oms-auth-form");
+      const input = $("#oms-auth-input");
+      const errEl = $("#oms-auth-error");
+
+      const existing = getValidOmsSession();
+      if (existing) {
+        if (gate) gate.hidden = true;
+        startAuthorizedSync(existing);
+        return;
+      }
+
+      if (gate) gate.hidden = false;
+      if (input) {
+        setTimeout(() => input.focus(), 60);
+      }
+
+      if (form) {
+        form.addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const rawVal = input ? input.value.trim().replace(/\s+/g, "") : "";
+          const matchedName = ALLOWED_OMS_MATRICULAS[rawVal];
+          if (!matchedName) {
+            if (errEl) {
+              errEl.textContent = "Matrícula não autorizada para esta loja.";
+              errEl.hidden = false;
+            }
+            if (input) {
+              input.focus();
+              input.select();
+            }
+            return;
+          }
+          if (errEl) errEl.hidden = true;
+          const session = saveOmsSession(rawVal, matchedName);
+          if (gate) gate.hidden = true;
+          showToast(`Bem-vindo(a), ${matchedName}!`);
+          startAuthorizedSync(session);
+        });
+      }
+    })();
   })();
 
   // Ao abrir a página, carrega automaticamente o último PDF anexado do histórico

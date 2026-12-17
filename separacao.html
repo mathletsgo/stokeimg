@@ -33,10 +33,39 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=23" />
-  <link rel="stylesheet" href="separacao.css?v=28" />
+  <link rel="stylesheet" href="separacao.css?v=29" />
 </head>
 
 <body>
+  <!-- Tela de bloqueio OMS LOJA (login por matrícula, validade 24h) -->
+  <div id="oms-auth-gate" class="oms-auth-gate" role="dialog" aria-modal="true" aria-labelledby="oms-auth-title">
+    <div class="oms-auth-card">
+      <div class="oms-auth-brand">
+        <img src="logo.svg?v=12" alt="Logo BuscaSKU" width="44" height="44" />
+        <div>
+          <h2 id="oms-auth-title" class="oms-auth-title">OMS <span>LOJA</span></h2>
+          <p class="oms-auth-sub">Acesso restrito à equipe autorizada</p>
+        </div>
+      </div>
+      <form id="oms-auth-form" class="oms-auth-form" autocomplete="off">
+        <label for="oms-auth-input" class="oms-auth-label">Informe sua matrícula</label>
+        <input
+          type="text"
+          id="oms-auth-input"
+          class="oms-auth-input"
+          inputmode="numeric"
+          placeholder="Ex: 124110"
+          maxlength="20"
+          required
+          autofocus
+        />
+        <p id="oms-auth-error" class="oms-auth-error" role="alert" hidden></p>
+        <button type="submit" class="oms-auth-btn">Entrar</button>
+      </form>
+      <a href="./index.html" class="oms-auth-back">← Voltar para o Catálogo</a>
+    </div>
+  </div>
+
   <!-- Cabeçalho idêntico ao BuscaSKU -->
   <header class="top-header" id="top-header">
     <div class="header-inner">
@@ -401,7 +430,7 @@
   <script src="parser.js?v=6"></script>
   <script src="firebase-config.js?v=2"></script>
   <script src="sync-firebase.js?v=6"></script>
-  <script src="separacao.js?v=36"></script>
+  <script src="separacao.js?v=37"></script>
 </body>
 
 </html>

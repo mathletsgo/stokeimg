@@ -1250,7 +1250,7 @@
     if (isOmsTotalVisible) {
       omsTotalBlurTimer = setTimeout(() => {
         setOmsTotalVisibility(false);
-      }, 15000);
+      }, 5000);
     }
   }
 

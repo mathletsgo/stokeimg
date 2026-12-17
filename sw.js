@@ -1,5 +1,5 @@
 /* BuscaSKU — Service Worker Offline-First (PWA) */
-const STATIC_CACHE = "buscasku-static-v46";
+const STATIC_CACHE = "buscasku-static-v47";
 const IMG_CACHE = "buscasku-img-v1";
 const CORE_ASSETS = [
   "./",

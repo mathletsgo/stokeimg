@@ -1,0 +1,97 @@
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const STATUS_LABELS = {
+    idle: "Aguardando",
+    syncing: "Sincronizando",
+    synced: "Sincronizado",
+    paused: "Pausado",
+    auth_required: "Login Linx",
+    error: "Erro",
+  };
+
+  function formatTime(ts) {
+    if (!ts) return "—";
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function render(config, state) {
+    const st = state || {};
+    const cfg = config || {};
+    const status = st.status || "idle";
+
+    $("store-label").textContent = st.store ? `Loja ${st.store}` : "Linx OMS In Store";
+    $("status-text").textContent = STATUS_LABELS[status] || status;
+    $("status-pill").className = `status-pill is-${status}`;
+    $("status-msg").textContent = st.message || "Pronto";
+
+    $("stat-waiting").textContent = String(st.waitingOrders ?? 0);
+    $("stat-picking").textContent = String(st.pickingOrders ?? 0);
+    $("stat-skus").textContent = String(st.skuCount ?? 0);
+
+    $("opt-enabled").checked = Boolean(cfg.enabled);
+    $("opt-interval").value = String(cfg.intervalMin ?? 1);
+    $("opt-waiting").checked = Boolean(cfg.includeWaiting);
+    $("opt-picking").checked = Boolean(cfg.includePicking);
+
+    $("last-sync").textContent = `Último envio: ${formatTime(st.lastSyncAt)}`;
+    $("last-check").textContent = `Última checagem: ${formatTime(st.lastCheckAt)}`;
+
+    const btn = $("btn-sync");
+    const busy = status === "syncing";
+    btn.disabled = busy;
+    btn.textContent = busy ? "Sincronizando..." : "Sincronizar agora";
+  }
+
+  function refresh() {
+    chrome.runtime.sendMessage({ type: "GET_STATUS" }, (res) => {
+      if (chrome.runtime.lastError || !res) return;
+      render(res.config, res.state);
+    });
+  }
+
+  function updateConfig(patch, syncNow) {
+    chrome.runtime.sendMessage({ type: "UPDATE_CONFIG", patch, syncNow: Boolean(syncNow) }, (res) => {
+      if (chrome.runtime.lastError || !res) return;
+      render(res.config, res.state);
+    });
+  }
+
+  $("opt-enabled").addEventListener("change", (ev) => {
+    updateConfig({ enabled: ev.target.checked }, ev.target.checked);
+  });
+
+  $("opt-interval").addEventListener("change", (ev) => {
+    updateConfig({ intervalMin: Number(ev.target.value) || 1 }, false);
+  });
+
+  $("opt-waiting").addEventListener("change", (ev) => {
+    updateConfig({ includeWaiting: ev.target.checked }, true);
+  });
+
+  $("opt-picking").addEventListener("change", (ev) => {
+    updateConfig({ includePicking: ev.target.checked }, true);
+  });
+
+  $("btn-sync").addEventListener("click", () => {
+    $("btn-sync").disabled = true;
+    $("btn-sync").textContent = "Sincronizando...";
+    chrome.runtime.sendMessage({ type: "SYNC_NOW" }, (res) => {
+      if (chrome.runtime.lastError || !res) {
+        refresh();
+        return;
+      }
+      render(res.config, res.state);
+    });
+  });
+
+  chrome.storage.onChanged.addListener(() => {
+    refresh();
+  });
+
+  refresh();
+})();

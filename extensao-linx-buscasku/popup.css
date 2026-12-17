@@ -1,0 +1,279 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 310px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0f172a;
+  color: #f1f5f9;
+  font-size: 13px;
+}
+
+.wrap {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.logo-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #e11d48;
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  letter-spacing: -0.5px;
+}
+
+h1 {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+h1 span {
+  color: #fb7185;
+  font-weight: 700;
+}
+
+.subtitle {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #1e293b;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.status-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.status-pill.is-synced {
+  background: rgba(22, 163, 74, 0.16);
+  color: #4ade80;
+}
+.status-pill.is-synced .dot { background: #22c55e; }
+
+.status-pill.is-syncing {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+.status-pill.is-syncing .dot { background: #38bdf8; }
+
+.status-pill.is-auth_required {
+  background: rgba(217, 119, 6, 0.18);
+  color: #fbbf24;
+}
+.status-pill.is-auth_required .dot { background: #f59e0b; }
+
+.status-pill.is-error {
+  background: rgba(220, 38, 38, 0.18);
+  color: #f87171;
+}
+.status-pill.is-error .dot { background: #ef4444; }
+
+.message {
+  font-size: 12px;
+  color: #cbd5e1;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+  line-height: 1.35;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 9px 6px;
+  text-align: center;
+}
+
+.stat-card strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.stat-card span {
+  font-size: 10px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.stat-card.accent {
+  border-color: rgba(225, 29, 72, 0.45);
+  background: rgba(225, 29, 72, 0.1);
+}
+
+.stat-card.accent strong {
+  color: #fb7185;
+}
+
+.controls {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.toggle-row input {
+  display: none;
+}
+
+.switch {
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #475569;
+  position: relative;
+  transition: background 0.18s;
+  flex-shrink: 0;
+}
+
+.switch::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  transition: transform 0.18s;
+}
+
+.toggle-row input:checked + .switch {
+  background: #22c55e;
+}
+
+.toggle-row input:checked + .switch::after {
+  transform: translateX(16px);
+}
+
+select {
+  background: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  outline: none;
+}
+
+.checks {
+  display: flex;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid #334155;
+}
+
+.check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.check-item input {
+  accent-color: #e11d48;
+  width: 14px;
+  height: 14px;
+}
+
+.btn-sync {
+  width: 100%;
+  border: none;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: #e11d48;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.btn-sync:hover {
+  background: #be123c;
+}
+
+.btn-sync:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.times {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: #94a3b8;
+  gap: 1px;
+}
+
+.note {
+  font-size: 10px;
+  color: #64748b;
+}

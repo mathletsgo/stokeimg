@@ -126,7 +126,8 @@
   function enrichItemWithCatalog(e) {
     const c11 = String(e.f || "").replace(/\s+/g, "").toUpperCase();
     const hit = catalogBy11.get(c11);
-    e.skuFull = hit ? hit.fullSku : c11 || e.k;
+    const fullFromSource = String(e.sf || "").replace(/\s+/g, "").toUpperCase();
+    e.skuFull = hit ? hit.fullSku : fullFromSource || c11 || e.k;
     e.eanFull = hit && hit.ean ? hit.ean : e.e;
     e.inCatalog = Boolean(hit);
   }
@@ -338,6 +339,9 @@
     const base8 = compact.slice(0, 8);
     const base6 = String(e.k || compact.slice(0, 6)).toUpperCase();
     const urls = [];
+    if (e.img && /^https?:\/\//i.test(e.img)) {
+      urls.push(e.img);
+    }
     if (base8.length === 8) {
       urls.push(`${CENTAURO_IMG_BASE}${base8}.jpg`);
       urls.push(`${CENTAURO_IMG_BASE}${base8}A1.jpg`);
@@ -902,7 +906,7 @@
     warnBanner.hidden = true;
 
     activePdfId = record.id;
-    D = record.items.map((item) => ({ ...item }));
+    D = (Array.isArray(record.items) ? record.items : []).map((item) => ({ ...item }));
     IM = record.images || [];
     metaStats = {
       name: record.name,
@@ -942,7 +946,9 @@
 
     if (D.length === 0) {
       warnBanner.textContent =
-        "Nenhum produto no padrão de lista de separação do Linx foi encontrado neste PDF.";
+        record.source === "linx"
+          ? "Nenhum pedido pendente ou em separação no Linx no momento."
+          : "Nenhum produto no padrão de lista de separação do Linx foi encontrado neste PDF.";
       warnBanner.hidden = false;
     } else if (showLoadedToast) {
       showToast(`${record.name}: ${D.length} produtos carregados!`);
@@ -2019,7 +2025,9 @@
         updateStatusPill("connected", lastOnlineUsers);
         return;
       }
-      if (!Array.isArray(remote.items) || remote.items.length === 0) return;
+      const isLinx = remote.source === "linx";
+      const remoteItems = Array.isArray(remote.items) ? remote.items : [];
+      if (!isLinx && remoteItems.length === 0) return;
 
       const isNewList = remote.id && remote.id !== activePdfId;
       const nextCH = new Set(remote.chosenKeys || []);
@@ -2042,9 +2050,9 @@
       saveHARD();
 
       if (isNewList) {
-        applyLoadedRecord(remote, false);
+        applyLoadedRecord({ ...remote, items: remoteItems }, false);
         const byInfo = remote.uploadedBy ? ` por ${remote.uploadedBy}` : "";
-        showToast(`Lista sincronizada${byInfo}: ${remote.name || "PDF"} (${remote.items.length} itens)`);
+        showToast(`Lista sincronizada${byInfo}: ${remote.name || "PDF"} (${remoteItems.length} itens)`);
       } else if (chChanged || rupChanged) {
         render();
         if (!$("#dm").hidden && list[cur]) {

@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "BuscaSKU — Sync Linx OMS",
+  "version": "1.0.0",
+  "description": "Sincroniza automaticamente pedidos Pendentes e Em Separação do Linx OMS In Store para a lista em tempo real do BuscaSKU (somente leitura no Linx).",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://instore.linxoms.com.br/*",
+    "https://busca-sku-aad8b-default-rtdb.firebaseio.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BuscaSKU — Sync Linx OMS"
+  }
+}

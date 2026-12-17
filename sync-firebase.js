@@ -180,16 +180,18 @@
     }
   }
 
-  function applyPathUpdate(path, data) {
+  function applyPathUpdate(path, data, suppressEmit) {
     if (!path || path === "/") {
       currentState = data && typeof data === "object" ? data : { chosen: {}, rupture: {}, hard: {}, presence: {} };
       if (!currentState.chosen || typeof currentState.chosen !== "object") currentState.chosen = {};
       if (!currentState.rupture || typeof currentState.rupture !== "object") currentState.rupture = {};
       if (!currentState.hard || typeof currentState.hard !== "object") currentState.hard = {};
       if (!currentState.presence || typeof currentState.presence !== "object") currentState.presence = {};
-      emitState("list");
-      emitStatus("connected");
-      return;
+      if (!suppressEmit) {
+        emitState("list");
+        emitStatus("connected");
+      }
+      return "list";
     }
 
     if (!currentState) currentState = { chosen: {}, rupture: {}, hard: {}, presence: {} };
@@ -210,7 +212,8 @@
           currentState[rootKey][itemKey] = data;
         }
       }
-      emitState("marks");
+      if (!suppressEmit) emitState("marks");
+      return "marks";
     } else if (rootKey === "presence") {
       if (parts.length === 1) {
         currentState.presence = data && typeof data === "object" ? data : {};
@@ -225,12 +228,17 @@
           currentState.presence[devId] = data;
         }
       }
-      emitState("presence");
-      emitStatus("connected");
+      if (!suppressEmit) {
+        emitState("presence");
+        emitStatus("connected");
+      }
+      return "presence";
     } else if (parts.length === 1) {
       currentState[rootKey] = data;
-      emitState("list");
+      if (!suppressEmit) emitState("list");
+      return "list";
     }
+    return null;
   }
 
   async function sendHeartbeat() {
@@ -332,8 +340,19 @@
         const msg = JSON.parse(ev.data);
         if (msg.data && typeof msg.data === "object") {
           const basePath = msg.path === "/" ? "" : msg.path;
+          const rank = { presence: 1, marks: 2, list: 3 };
+          let topChange = null;
           for (const [k, v] of Object.entries(msg.data)) {
-            applyPathUpdate(`${basePath}/${k}`, v);
+            const kind = applyPathUpdate(`${basePath}/${k}`, v, true);
+            if (kind && (!topChange || rank[kind] > rank[topChange])) {
+              topChange = kind;
+            }
+          }
+          if (topChange) {
+            emitState(topChange);
+            if (topChange === "presence" || topChange === "list") {
+              emitStatus("connected");
+            }
           }
         }
       } catch (err) {

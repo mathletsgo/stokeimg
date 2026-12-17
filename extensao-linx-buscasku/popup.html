@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuscaSKU — Sync Linx OMS</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div class="brand">
+        <span class="logo-box">BS</span>
+        <div>
+          <h1>BuscaSKU <span>Linx</span></h1>
+          <p class="subtitle" id="store-label">Conectando...</p>
+        </div>
+      </div>
+      <span class="status-pill" id="status-pill">
+        <span class="dot"></span>
+        <span id="status-text">Aguardando</span>
+      </span>
+    </header>
+
+    <p class="message" id="status-msg">Aguardando primeira sincronização</p>
+
+    <section class="stats">
+      <div class="stat-card">
+        <strong id="stat-waiting">0</strong>
+        <span>Pendentes</span>
+      </div>
+      <div class="stat-card">
+        <strong id="stat-picking">0</strong>
+        <span>Separação</span>
+      </div>
+      <div class="stat-card accent">
+        <strong id="stat-skus">0</strong>
+        <span>SKUs</span>
+      </div>
+    </section>
+
+    <section class="controls">
+      <label class="row toggle-row">
+        <span>Sincronização automática</span>
+        <input type="checkbox" id="opt-enabled" />
+        <span class="switch"></span>
+      </label>
+
+      <label class="row select-row">
+        <span>Intervalo</span>
+        <select id="opt-interval">
+          <option value="0.5">30 segundos</option>
+          <option value="1">1 minuto</option>
+          <option value="2">2 minutos</option>
+          <option value="5">5 minutos</option>
+        </select>
+      </label>
+
+      <div class="checks">
+        <label class="check-item">
+          <input type="checkbox" id="opt-waiting" />
+          <span>Pendentes</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="opt-picking" />
+          <span>Em Separação</span>
+        </label>
+      </div>
+    </section>
+
+    <button type="button" class="btn-sync" id="btn-sync">Sincronizar agora</button>
+
+    <footer class="footer">
+      <div class="times">
+        <span id="last-sync">Último envio: —</span>
+        <span id="last-check">Última checagem: —</span>
+      </div>
+      <p class="note">Somente leitura · nenhum pedido é alterado no Linx.</p>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

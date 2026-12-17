@@ -127,6 +127,33 @@
   color: var(--text-primary);
 }
 
+.sep-team-logout-row {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sep-team-logout-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.sep-team-logout-btn:hover {
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.sep-team-logout-btn:active {
+  transform: scale(0.98);
+}
+
 #sep-pdf-datetime {
   font-size: 0.74rem;
   font-weight: 700;

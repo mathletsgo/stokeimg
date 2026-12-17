@@ -2826,17 +2826,24 @@
       const form = $("#oms-auth-form");
       const input = $("#oms-auth-input");
       const errEl = $("#oms-auth-error");
+      const logoutBtn = $("#oms-logout-btn");
 
-      const existing = getValidOmsSession();
-      if (existing) {
-        if (gate) gate.hidden = true;
-        startAuthorizedSync(existing);
-        return;
-      }
-
-      if (gate) gate.hidden = false;
-      if (input) {
-        setTimeout(() => input.focus(), 60);
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", () => {
+          try {
+            localStorage.removeItem(STORAGE_OMS_AUTH_KEY);
+          } catch (_e) {}
+          syncStarted = false;
+          if (sync && typeof sync.disconnect === "function") {
+            sync.disconnect();
+          }
+          closeTeamModal();
+          if (input) input.value = "";
+          if (errEl) errEl.hidden = true;
+          if (gate) gate.hidden = false;
+          if (input) setTimeout(() => input.focus(), 60);
+          showToast("Você saiu da conta OMS");
+        });
       }
 
       if (form) {
@@ -2861,6 +2868,18 @@
           showToast(`Bem-vindo(a), ${matchedName}!`);
           startAuthorizedSync(session);
         });
+      }
+
+      const existing = getValidOmsSession();
+      if (existing) {
+        if (gate) gate.hidden = true;
+        startAuthorizedSync(existing);
+        return;
+      }
+
+      if (gate) gate.hidden = false;
+      if (input) {
+        setTimeout(() => input.focus(), 60);
       }
     })();
   })();

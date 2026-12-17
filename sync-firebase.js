@@ -512,6 +512,30 @@
     }
   }
 
+  async function clearChosen() {
+    const dbUrl = getDbUrl();
+    if (!dbUrl) return false;
+    try {
+      const res = await fetch(`${dbUrl}/${ACTIVE_PATH}/chosen.json`, { method: "DELETE" });
+      return res.ok;
+    } catch (err) {
+      console.error("[BuscaSkuSync] Erro ao limpar escolhidos:", err);
+      return false;
+    }
+  }
+
+  async function clearRupture() {
+    const dbUrl = getDbUrl();
+    if (!dbUrl) return false;
+    try {
+      const res = await fetch(`${dbUrl}/${ACTIVE_PATH}/rupture.json`, { method: "DELETE" });
+      return res.ok;
+    } catch (err) {
+      console.error("[BuscaSkuSync] Erro ao limpar rupturas:", err);
+      return false;
+    }
+  }
+
   window.addEventListener("pagehide", removePresence);
   window.addEventListener("beforeunload", removePresence);
   document.addEventListener("visibilitychange", function () {
@@ -532,5 +556,7 @@
     setChosen,
     setRupture,
     setHard,
+    clearChosen,
+    clearRupture,
   };
 })();

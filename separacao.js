@@ -86,13 +86,20 @@
 
   let D = [];
   let IM = [];
+  let activeOrdersMeta = {};
   let metaStats = null;
   let activePdfId = null;
   let historyCache = [];
   let G = "";
   let B = "";
   let onlyPending = false;
+  let onlyUrgent = false;
+  let groupByOrder = false;
+  try {
+    groupByOrder = localStorage.getItem("bp-group-order") === "1";
+  } catch (_e) {}
   let isFiltersOpen = true;
+  const SLA_SOON_MS = 2 * 60 * 60 * 1000; // 2h antes de vencer
   let list = [];
   let cur = 0;
   let activeModalTab = "photo";
@@ -317,12 +324,100 @@
       .join("");
   }
 
+  function formatDurationShort(ms) {
+    const totalMin = Math.floor(Math.abs(ms) / 60000);
+    if (totalMin < 1) return "<1m";
+    const days = Math.floor(totalMin / 1440);
+    const hours = Math.floor((totalMin % 1440) / 60);
+    const mins = totalMin % 60;
+    if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+    if (hours > 0) return mins > 0 ? `${hours}h${String(mins).padStart(2, "0")}` : `${hours}h`;
+    return `${mins}m`;
+  }
+
+  function getSlaInfo(dlMs, nowMs) {
+    const dl = Number(dlMs || 0);
+    if (!Number.isFinite(dl) || dl <= 0) {
+      return { level: "none", label: "", title: "" };
+    }
+    const now = nowMs || Date.now();
+    const diff = dl - now;
+    const d = new Date(dl);
+    const n = new Date(now);
+    const pad = (v) => String(v).padStart(2, "0");
+    const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const dm = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+    const isSameDay =
+      d.getFullYear() === n.getFullYear() &&
+      d.getMonth() === n.getMonth() &&
+      d.getDate() === n.getDate();
+    const title = `Expira em ${dm}/${d.getFullYear()} às ${hm}`;
+
+    if (diff <= 0) {
+      return { level: "overdue", label: `Atrasado · ${formatDurationShort(diff)}`, title };
+    }
+    if (diff <= SLA_SOON_MS) {
+      return { level: "soon", label: `Vence em ${formatDurationShort(diff)}`, title };
+    }
+    return { level: "ok", label: isSameDay ? `Até hoje ${hm}` : `Até ${dm} ${hm}`, title };
+  }
+
+  function syncSlaBadgesInDom() {
+    const now = Date.now();
+    const nodes = document.querySelectorAll(".sep-sla-badge[data-sla-dl]");
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      const info = getSlaInfo(el.dataset.slaDl, now);
+      if (info.level === "none") continue;
+      if (el.textContent !== info.label) el.textContent = info.label;
+      el.classList.toggle("is-overdue", info.level === "overdue");
+      el.classList.toggle("is-soon", info.level === "soon");
+      el.classList.toggle("is-ok", info.level === "ok");
+      const card = el.closest(".sep-card");
+      if (card) {
+        const isChosen = card.classList.contains("dn");
+        card.classList.toggle("is-overdue", !isChosen && info.level === "overdue");
+      }
+      const header = el.closest(".sep-order-header");
+      if (header) {
+        const isDone = header.classList.contains("is-done");
+        header.classList.toggle("is-overdue", !isDone && info.level === "overdue");
+      }
+    }
+  }
+
+  setInterval(() => {
+    if (!document.hidden && D.length > 0) {
+      syncSlaBadgesInDom();
+    }
+  }, 30000);
+
   function chips() {
+    const now = Date.now();
+    let urgentCount = 0;
+    let overdueCount = 0;
+    for (let i = 0; i < D.length; i++) {
+      const it = D[i];
+      if (!it.dl || CH.has(it.f)) continue;
+      const lvl = getSlaInfo(it.dl, now).level;
+      if (lvl === "overdue") {
+        overdueCount++;
+        urgentCount++;
+      } else if (lvl === "soon") {
+        urgentCount++;
+      }
+    }
+    const urgentChip =
+      urgentCount > 0 || onlyUrgent
+        ? `<button type="button" data-urgent="1" class="sep-chip is-urgent${overdueCount > 0 ? " has-overdue" : ""}${onlyUrgent ? " on" : ""}">Urgentes${urgentCount > 0 ? ` (${urgentCount})` : ""}</button>`
+        : "";
+
     $("#ch").innerHTML =
       GR.map(
         ([v, l]) =>
           `<button type="button" data-g="${v}" class="sep-chip${G === v ? " on" : ""}">${l}</button>`
       ).join("") +
+      urgentChip +
       '<span class="sep-chip-sep" aria-hidden="true"></span>' +
       brands
         .map(
@@ -415,22 +510,127 @@
       pendingBtn.setAttribute("aria-pressed", String(onlyPending));
     }
 
+    const orderBtn = $("#group-order-btn");
+    if (orderBtn) {
+      orderBtn.classList.toggle("on", groupByOrder);
+      orderBtn.setAttribute("aria-pressed", String(groupByOrder));
+    }
+
     const filterDot = $("#sep-filter-dot");
     if (filterDot) {
       filterDot.hidden = !G && !B;
     }
   }
 
+  function renderCardHtml(e, i, T, now, opts) {
+    const o = opts || {};
+    const isChosen = CH.has(e.f);
+    const isRupture = !isChosen && RUP.has(e.f);
+    const isHard = !isChosen && HARD.has(e.f);
+    const chosenByName = isChosen ? CH_BY[e.f] || "" : "";
+    const ruptureByName = isRupture ? RUP_BY[e.f] || "" : "";
+    const hardByName = isHard ? HARD_BY[e.f] || "" : "";
+    const sla = getSlaInfo(o.deadlineMs !== undefined ? o.deadlineMs : e.dl, now);
+    const isOverdue = !isChosen && sla.level === "overdue";
+    const dTypes = Array.isArray(e.dt) ? e.dt : [];
+    const hasPickup = !o.hideOrderLine && dTypes.includes("PICKUP");
+    const hasShipment = !o.hideOrderLine && dTypes.includes("SHIPMENT");
+    const firstOrder = !o.hideOrderLine && Array.isArray(e.p) && e.p.length ? e.p[0] : "";
+    const extraOrders = !o.hideOrderLine && Array.isArray(e.p) && e.p.length > 1 ? ` +${e.p.length - 1}` : "";
+    const qty = o.orderQty > 0 ? o.orderQty : e.q;
+
+    return `
+      <article class="product-card sep-card${isChosen ? " dn" : ""}${isHard ? " is-hard" : ""}${isOverdue ? " is-overdue" : ""}" data-i="${i}">
+        <div class="card-top-section">
+          <div class="card-image-box" tabindex="0" role="button" title="Toque para abrir Foto e QR Code">
+            ${renderProductImgHtml(e, "card-img")}
+            ${isHard ? `<span class="sep-hard-img-badge" title="${hardByName ? `Sinalizado por ${esc(hardByName)}` : "Difícil de encontrar"}"><span class="sep-hard-dot" aria-hidden="true"></span>Difícil</span>` : ""}
+            ${qty > 1 ? `<span class="sep-qty-badge">×${qty}</span>` : ""}
+            <button
+              type="button"
+              class="sep-corner-check${isChosen ? " is-checked" : ""}"
+              data-check="${i}"
+              title="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
+              aria-label="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
+              aria-pressed="${isChosen ? "true" : "false"}"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+            <span class="qr-hover-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+                <rect x="14" y="14" width="3" height="3"></rect>
+                <line x1="21" y1="14" x2="21" y2="14.01"></line>
+                <line x1="21" y1="21" x2="21" y2="21.01"></line>
+                <line x1="14" y1="21" x2="17" y2="21"></line>
+              </svg>
+              <span>QR</span>
+            </span>
+          </div>
+          <div class="card-info-col">
+            <div class="card-meta-top-row">
+              <div class="card-badges-wrap">
+                <span class="publico-tag sep-brand-badge">${esc(e.b)}</span>
+                <span class="category-inline-tag">${esc(e.g)}</span>
+                ${hasPickup ? `<span class="sep-delivery-badge is-pickup">Retirada</span>` : ""}
+                ${hasShipment ? `<span class="sep-delivery-badge is-shipment">Envio</span>` : ""}
+                ${chosenByName ? `<span class="sep-picker-badge is-chosen">✓ ${esc(chosenByName.split(/\s+/)[0])}</span>` : ""}
+                ${isRupture ? `<span class="sep-picker-badge is-rupture">⚠ ${esc(ruptureByName ? ruptureByName.split(/\s+/)[0] : "Falta")}</span>` : ""}
+              </div>
+            </div>
+            <h2 class="product-name">${hl(e.n, T)}</h2>
+            <div class="card-details-lines">
+              <div class="detail-line"><span class="detail-label">Tam.:</span> <span class="detail-value">${
+                getSizeColorClass(e.s)
+                  ? `<span class="sep-size-badge ${getSizeColorClass(e.s)}">${esc(e.s)}</span>`
+                  : esc(e.s)
+              }${qty > 1 ? ` · ×${qty}` : ""}</span></div>
+              <div class="detail-line"><span class="detail-label">Cor:</span> <span class="detail-value">${esc(cap(e.c))}</span></div>
+              ${firstOrder ? `<div class="sep-card-pedido">Ped. ${esc(firstOrder)}${extraOrders}</div>` : ""}
+              ${!o.hideOrderLine && sla.level !== "none" ? `<div class="sep-sla-badge is-${sla.level}" data-sla-dl="${e.dl}" title="${esc(sla.title)}">${esc(sla.label)}</div>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="card-bottom-section">
+          <button type="button" class="sku-copy-btn" data-copy-sku="${esc(e.skuFull)}" title="Toque para copiar o código completo">
+            <span class="sku-code-wrap">
+              <span class="sku-label-tiny">Código / SKU</span>
+              <span class="sku-value">${esc(e.skuFull)}</span>
+            </span>
+            <span class="sku-action-hint" data-default-label="Copiar">Copiar</span>
+          </button>
+        </div>
+      </article>
+    `;
+  }
+
   function render() {
-    if (!D.length) return;
+    if (!D.length) {
+      $("#g").innerHTML = "";
+      updateProgressBar();
+      return;
+    }
     updateProgressBar();
 
+    const now = Date.now();
     const q = $("#q").value;
     const r = search(q);
     const T = qt(q);
     T.slice().forEach((x) => (ALIAS[x] || []).forEach((a) => T.push(a)));
 
-    const ok = (e) => (!G || e.g === G) && (!B || e.b === B);
+    const ok = (e) => {
+      if (G && e.g !== G) return false;
+      if (B && e.b !== B) return false;
+      if (onlyUrgent) {
+        const lvl = getSlaInfo(e.dl, now).level;
+        if (lvl !== "overdue" && lvl !== "soon") return false;
+      }
+      return true;
+    };
     const fl = r.items.filter(ok);
     const isF = (e) => r.items.indexOf(e) < r.nFull;
 
@@ -438,6 +638,137 @@
     const fa = fl.filter((e) => isF(e) && !CH.has(e.f));
     const pa = fl.filter((e) => !isF(e) && !CH.has(e.f));
     const ca = onlyPending ? [] : fl.filter((e) => CH.has(e.f));
+
+    // Sem busca ativa, prioriza atrasados e mais urgentes no topo
+    if (!q.trim()) {
+      fa.sort((a, b) => {
+        const da = a.dl > 0 ? a.dl : Infinity;
+        const db = b.dl > 0 ? b.dl : Infinity;
+        return da - db;
+      });
+    }
+
+    if (groupByOrder) {
+      const visible = [...fa, ...pa, ...ca];
+      const byOrder = new Map();
+      visible.forEach((e) => {
+        const orderIds = Array.isArray(e.p) && e.p.length ? e.p : ["Sem pedido"];
+        orderIds.forEach((oid) => {
+          if (!byOrder.has(oid)) {
+            const m = activeOrdersMeta && activeOrdersMeta[oid] ? activeOrdersMeta[oid] : null;
+            byOrder.set(oid, {
+              id: oid,
+              dl: m && m.dl > 0 ? m.dl : 0,
+              type: m && m.t ? m.t : "",
+              status: m && m.st ? m.st : "",
+              total: m && Number(m.v) > 0 ? Number(m.v) : 0,
+              qtyMap: m && m.q && typeof m.q === "object" ? m.q : null,
+              items: [],
+            });
+          }
+          const grp = byOrder.get(oid);
+          grp.items.push(e);
+          if (!grp.dl || (e.dl > 0 && e.dl < grp.dl && !(activeOrdersMeta && activeOrdersMeta[oid]))) {
+            if (e.dl > 0) grp.dl = e.dl;
+          }
+          if (!grp.type && Array.isArray(e.dt) && e.dt.length === 1) {
+            grp.type = e.dt[0];
+          }
+        });
+      });
+
+      const groups = Array.from(byOrder.values());
+      groups.forEach((grp) => {
+        grp.doneCount = grp.items.filter((it) => CH.has(it.f)).length;
+        grp.totalCount = grp.items.length;
+        grp.allDone = grp.totalCount > 0 && grp.doneCount === grp.totalCount;
+        grp.items.sort((a, b) => Number(CH.has(a.f)) - Number(CH.has(b.f)));
+      });
+
+      groups.sort((a, b) => {
+        if (a.allDone !== b.allDone) return Number(a.allDone) - Number(b.allDone);
+        const da = a.dl > 0 ? a.dl : Infinity;
+        const db = b.dl > 0 ? b.dl : Infinity;
+        if (da !== db) return da - db;
+        return a.id.localeCompare(b.id, "pt-BR");
+      });
+
+      list = [];
+      $("#cl").hidden = !q;
+
+      let h = "";
+      if (!groups.length) {
+        h = `<div class="sep-empty-msg">${
+          onlyPending
+            ? "Tudo separado nesta seleção! 🎉"
+            : `Nenhum produto encontrado${
+                q.trim() ? " para “" + esc(q.trim()) + "”" : ""
+              }.<br>Tente menos palavras ou digite o código.`
+        }${
+          G || B || onlyPending || onlyUrgent
+            ? '<br><button type="button" data-a="clr">Limpar filtros</button>'
+            : ""
+        }</div>`;
+      } else {
+        const doneGroupsCount = groups.filter((g) => g.allDone).length;
+        let renderedDoneDivider = false;
+        groups.forEach((grp) => {
+          if (grp.allDone && !renderedDoneDivider) {
+            renderedDoneDivider = true;
+            h += `<div class="sep-section-divider"><span>✓ Pedidos concluídos (${doneGroupsCount})</span><button type="button" data-a="unch">Desmarcar todos</button></div>`;
+          }
+          const sla = getSlaInfo(grp.dl, now);
+          const isOverdue = !grp.allDone && sla.level === "overdue";
+          const typeBadge =
+            grp.type === "PICKUP"
+              ? `<span class="sep-delivery-badge is-pickup">Retirada</span>`
+              : grp.type === "SHIPMENT"
+                ? `<span class="sep-delivery-badge is-shipment">Envio</span>`
+                : "";
+          const statusBadge =
+            grp.status === "WAITING"
+              ? `<span class="sep-order-status is-waiting">Pendente</span>`
+              : grp.status === "PICKING"
+                ? `<span class="sep-order-status is-picking">Separação</span>`
+                : "";
+          const countLabel = `${grp.doneCount}/${grp.totalCount} ${grp.totalCount === 1 ? "item" : "itens"}`;
+          const totalLabel =
+            grp.total > 0
+              ? grp.total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+              : "";
+
+          h += `
+            <div class="sep-order-header${grp.allDone ? " is-done" : ""}${isOverdue ? " is-overdue" : ""}">
+              <div class="sep-order-header-left">
+                <strong class="sep-order-title">${grp.id === "Sem pedido" ? "Sem pedido" : `Pedido ${esc(grp.id)}`}</strong>
+                ${typeBadge}
+                ${statusBadge}
+              </div>
+              <div class="sep-order-header-right">
+                ${totalLabel ? `<span class="sep-order-value">${esc(totalLabel)}</span>` : ""}
+                ${sla.level !== "none" ? `<span class="sep-sla-badge is-${sla.level}" data-sla-dl="${grp.dl}" title="${esc(sla.title)}">${esc(sla.label)}</span>` : ""}
+                <span class="sep-order-count${grp.allDone ? " is-done" : ""}">${grp.allDone ? "✓ " : ""}${countLabel}</span>
+              </div>
+            </div>
+          `;
+
+          grp.items.forEach((e) => {
+            const idx = list.length;
+            list.push(e);
+            const orderQty = grp.qtyMap && grp.qtyMap[e.f] ? grp.qtyMap[e.f] : e.q;
+            h += renderCardHtml(e, idx, T, now, {
+              orderQty,
+              hideOrderLine: true,
+              deadlineMs: grp.dl || e.dl,
+            });
+          });
+        });
+      }
+
+      $("#g").innerHTML = h;
+      chips();
+      return;
+    }
 
     list = [...fa, ...pa, ...ca];
     const nf = fa.length;
@@ -454,7 +785,7 @@
               q.trim() ? " para “" + esc(q.trim()) + "”" : ""
             }.<br>Tente menos palavras ou digite o código.`
       }${
-        G || B || onlyPending
+        G || B || onlyPending || onlyUrgent
           ? '<br><button type="button" data-a="clr">Limpar filtros</button>'
           : ""
       }</div>`;
@@ -472,79 +803,7 @@
         }</span></div>`;
       }
 
-      const isChosen = CH.has(e.f);
-      const isRupture = !isChosen && RUP.has(e.f);
-      const isHard = !isChosen && HARD.has(e.f);
-      const chosenByName = isChosen ? CH_BY[e.f] || "" : "";
-      const ruptureByName = isRupture ? RUP_BY[e.f] || "" : "";
-      const hardByName = isHard ? HARD_BY[e.f] || "" : "";
-      const firstOrder = Array.isArray(e.p) && e.p.length ? e.p[0] : "";
-      const extraOrders = Array.isArray(e.p) && e.p.length > 1 ? ` +${e.p.length - 1}` : "";
-
-      h += `
-        <article class="product-card sep-card${isChosen ? " dn" : ""}${isHard ? " is-hard" : ""}" data-i="${i}">
-          <div class="card-top-section">
-            <div class="card-image-box" tabindex="0" role="button" title="Toque para abrir Foto e QR Code">
-              ${renderProductImgHtml(e, "card-img")}
-              ${isHard ? `<span class="sep-hard-img-badge" title="${hardByName ? `Sinalizado por ${esc(hardByName)}` : "Difícil de encontrar"}"><span class="sep-hard-dot" aria-hidden="true"></span>Difícil</span>` : ""}
-              ${e.q > 1 ? `<span class="sep-qty-badge">×${e.q}</span>` : ""}
-              <button
-                type="button"
-                class="sep-corner-check${isChosen ? " is-checked" : ""}"
-                data-check="${i}"
-                title="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
-                aria-label="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
-                aria-pressed="${isChosen ? "true" : "false"}"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </button>
-              <span class="qr-hover-badge">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="3" width="7" height="7"></rect>
-                  <rect x="3" y="14" width="7" height="7"></rect>
-                  <rect x="14" y="14" width="3" height="3"></rect>
-                  <line x1="21" y1="14" x2="21" y2="14.01"></line>
-                  <line x1="21" y1="21" x2="21" y2="21.01"></line>
-                  <line x1="14" y1="21" x2="17" y2="21"></line>
-                </svg>
-                <span>QR</span>
-              </span>
-            </div>
-            <div class="card-info-col">
-              <div class="card-meta-top-row">
-                <div class="card-badges-wrap">
-                  <span class="publico-tag sep-brand-badge">${esc(e.b)}</span>
-                  <span class="category-inline-tag">${esc(e.g)}</span>
-                  ${chosenByName ? `<span class="sep-picker-badge is-chosen">✓ ${esc(chosenByName.split(/\s+/)[0])}</span>` : ""}
-                  ${isRupture ? `<span class="sep-picker-badge is-rupture">⚠ ${esc(ruptureByName ? ruptureByName.split(/\s+/)[0] : "Falta")}</span>` : ""}
-                </div>
-              </div>
-              <h2 class="product-name">${hl(e.n, T)}</h2>
-              <div class="card-details-lines">
-                <div class="detail-line"><span class="detail-label">Tam.:</span> <span class="detail-value">${
-                  getSizeColorClass(e.s)
-                    ? `<span class="sep-size-badge ${getSizeColorClass(e.s)}">${esc(e.s)}</span>`
-                    : esc(e.s)
-                }${e.q > 1 ? ` · ×${e.q}` : ""}</span></div>
-                <div class="detail-line"><span class="detail-label">Cor:</span> <span class="detail-value">${esc(cap(e.c))}</span></div>
-                ${firstOrder ? `<div class="sep-card-pedido">Ped. ${esc(firstOrder)}${extraOrders}</div>` : ""}
-              </div>
-            </div>
-          </div>
-          <div class="card-bottom-section">
-            <button type="button" class="sku-copy-btn" data-copy-sku="${esc(e.skuFull)}" title="Toque para copiar o código completo">
-              <span class="sku-code-wrap">
-                <span class="sku-label-tiny">Código / SKU</span>
-                <span class="sku-value">${esc(e.skuFull)}</span>
-              </span>
-              <span class="sku-action-hint" data-default-label="Copiar">Copiar</span>
-            </button>
-          </div>
-        </article>
-      `;
+      h += renderCardHtml(e, i, T, now);
     });
 
     $("#g").innerHTML = h;
@@ -908,6 +1167,7 @@
     activePdfId = record.id;
     D = (Array.isArray(record.items) ? record.items : []).map((item) => ({ ...item }));
     IM = record.images || [];
+    activeOrdersMeta = record.orders && typeof record.orders === "object" ? record.orders : {};
     metaStats = {
       name: record.name,
       pdfDateTime: record.pdfDateTime || "",
@@ -927,6 +1187,7 @@
 
     G = "";
     B = "";
+    onlyUrgent = false;
     brands = [...new Set(D.map((e) => e.b))].sort(
       (a, b) =>
         D.filter((e) => e.b === b).length - D.filter((e) => e.b === a).length ||
@@ -1361,35 +1622,28 @@
     if (d.g !== undefined) {
       G = d.g;
       render();
+    } else if (d.urgent !== undefined) {
+      onlyUrgent = !onlyUrgent;
+      render();
     } else if (d.b !== undefined) {
       B = B === d.b ? "" : d.b;
       render();
     } else if (d.a === "unch") {
       CH.clear();
+      CH_BY = {};
       saveCH();
-    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
-      if (added) {
-        CH_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
-        delete RUP_BY[e.f];
-      } else {
-        delete CH_BY[e.f];
+      if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+        window.BuscaSkuSync.clearChosen();
       }
-      window.BuscaSkuSync.setChosen(e.f, added);
-    }
       render();
       showToast("Todos desmarcados");
     } else if (d.a === "unrup") {
       RUP.clear();
+      RUP_BY = {};
       saveRUP();
-    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
-      if (added) {
-        RUP_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
-        delete CH_BY[e.f];
-      } else {
-        delete RUP_BY[e.f];
+      if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+        window.BuscaSkuSync.clearRupture();
       }
-      window.BuscaSkuSync.setRupture(e.f, added);
-    }
       render();
       showToast("Rupturas limpas");
     } else if (d.a === "copy-rup") {
@@ -1402,6 +1656,7 @@
       G = "";
       B = "";
       onlyPending = false;
+      onlyUrgent = false;
       render();
     } else if (d.a === "bk") {
       closeDetail();
@@ -1523,27 +1778,19 @@
       CH.add(item.f);
       if (RUP.has(item.f)) {
         RUP.delete(item.f);
+        delete RUP_BY[item.f];
         saveRUP();
-    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
-      if (added) {
-        RUP_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
-        delete CH_BY[e.f];
-      } else {
-        delete RUP_BY[e.f];
       }
-      window.BuscaSkuSync.setRupture(e.f, added);
-    }
+      if (HARD.has(item.f)) {
+        HARD.delete(item.f);
+        delete HARD_BY[item.f];
+        saveHARD();
       }
       saveCH();
-    if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
-      if (added) {
-        CH_BY[e.f] = window.BuscaSkuSync.getUserName() || "Separador";
-        delete RUP_BY[e.f];
-      } else {
-        delete CH_BY[e.f];
+      if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
+        CH_BY[item.f] = window.BuscaSkuSync.getUserName() || "Separador";
+        window.BuscaSkuSync.setChosen(item.f, true);
       }
-      window.BuscaSkuSync.setChosen(e.f, added);
-    }
       render();
     }
 
@@ -1750,6 +1997,17 @@
     onlyPending = !onlyPending;
     render();
   });
+
+  const groupOrderBtn = $("#group-order-btn");
+  if (groupOrderBtn) {
+    groupOrderBtn.addEventListener("click", () => {
+      groupByOrder = !groupByOrder;
+      try {
+        localStorage.setItem("bp-group-order", groupByOrder ? "1" : "0");
+      } catch (_e) {}
+      render();
+    });
+  }
 
   $("#scan-open-btn").addEventListener("click", openScanModal);
   $("#scan-modal-close").addEventListener("click", closeScanModal);

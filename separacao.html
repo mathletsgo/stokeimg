@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <title>Separação PDF — BuscaSKU</title>
+  <title>OMS LOJA — BuscaSKU</title>
   <script>
     (function () {
       try {
@@ -30,7 +30,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=23" />
-  <link rel="stylesheet" href="separacao.css?v=19" />
+  <link rel="stylesheet" href="separacao.css?v=24" />
 </head>
 <body>
   <!-- Cabeçalho idêntico ao BuscaSKU -->
@@ -40,7 +40,7 @@
         <a href="./index.html" class="brand-title-group" title="Voltar para o catálogo BuscaSKU" aria-label="BuscaSKU — Voltar para o início">
           <img src="logo.svg?v=7" alt="Logo BuscaSKU" class="brand-logo-img" width="34" height="34" />
           <div class="brand-wordmark-wrap">
-            <h1 class="brand-title">SEPARAÇÃO<span class="brand-title-accent">PDF</span></h1>
+            <h1 class="brand-title">OMS <span class="brand-title-accent">LOJA</span></h1>
             <p class="brand-subtitle" id="sep-pdf-datetime">Toque abre Foto e QR • ✓ marca escolhido</p>
           </div>
         </a>
@@ -166,6 +166,9 @@
             <div class="sep-progress-track" aria-hidden="true">
               <div id="sep-progress-fill" class="sep-progress-fill" style="width: 0%;"></div>
             </div>
+            <button type="button" id="group-order-btn" class="sep-chip sep-pending-pill" aria-pressed="false" title="Agrupar itens por pedido">
+              Por pedido
+            </button>
             <button type="button" id="only-pending-btn" class="sep-chip sep-pending-pill" aria-pressed="false">
               Só faltantes
             </button>
@@ -221,7 +224,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>BuscaSKU • Lista de Separação PDF 100% local</span>
+    <span>BuscaSKU • OMS LOJA</span>
   </footer>
 
   <!-- Modal / Gaveta no formato exato do BuscaSKU: abre na Foto Ampliada com botão QR Code -->
@@ -397,7 +400,7 @@
   <script src="qrcode.js?v=1"></script>
   <script src="parser.js?v=6"></script>
   <script src="firebase-config.js?v=2"></script>
-  <script src="sync-firebase.js?v=4"></script>
-  <script src="separacao.js?v=25"></script>
+  <script src="sync-firebase.js?v=5"></script>
+  <script src="separacao.js?v=30"></script>
 </body>
 </html>

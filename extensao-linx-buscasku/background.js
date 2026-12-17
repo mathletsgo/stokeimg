@@ -15,6 +15,7 @@ const ACTIVE_PATH = "lista_ativa";
 const ALARM_NAME = "buscasku_linx_sync_alarm";
 const PAGE_SIZE = 30;
 const MAX_PAGES = 20;
+const DUE_SOON_MS = 2 * 60 * 60 * 1000; // 2 horas antes de vencer
 
 const DEFAULT_CONFIG = {
   enabled: true,
@@ -113,8 +114,18 @@ function hashString(str) {
   return (h >>> 0).toString(36);
 }
 
+function parseDeadlineMs(fulfillment) {
+  if (!fulfillment) return 0;
+  const raw = fulfillment.billingDeadlineAt || fulfillment.deadlineAt || "";
+  if (!raw) return 0;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
 function computeItemsHash(items) {
-  const sig = items.map((it) => `${it.f}|${it.q}|${(it.p || []).join(",")}`).join(";");
+  const sig = items
+    .map((it) => `${it.f}|${it.q}|${it.dl || 0}|${(it.dt || []).join(",")}|${(it.p || []).join(",")}`)
+    .join(";");
   return hashString(sig);
 }
 
@@ -131,6 +142,8 @@ async function getState() {
     store: "",
     waitingOrders: 0,
     pickingOrders: 0,
+    overdueOrders: 0,
+    dueSoonOrders: 0,
     skuCount: 0,
     unitCount: 0,
     lastCheckAt: 0,
@@ -276,12 +289,29 @@ async function fetchFulfillmentsByStatus(ctx, status) {
 
 function buildItemsFromFulfillments(fulfillments) {
   const bySkuKey = new Map();
+  const ordersMeta = {};
   let totalUnits = 0;
 
   for (const f of fulfillments) {
     if (!f || !f.items || typeof f.items !== "object") continue;
     const orderDisplay = `${f.orderId || ""}-${f.id || ""}`.replace(/^-|-$/g, "");
     const fStatus = String(f.status || "").toUpperCase();
+    const fType = String(f.type || "").toUpperCase();
+    const fDeadline = parseDeadlineMs(f);
+
+    if (orderDisplay && !ordersMeta[orderDisplay]) {
+      const rawTotal =
+        (f.totals && (f.totals.totalAmount ?? f.totals.itemsAmount)) ??
+        (f.order && f.order.total);
+      const totalVal = Number.isFinite(Number(rawTotal)) ? Number(rawTotal) : 0;
+      ordersMeta[orderDisplay] = {
+        dl: fDeadline,
+        t: fType === "PICKUP" || fType === "SHIPMENT" ? fType : "",
+        st: fStatus,
+        v: totalVal,
+        q: {},
+      };
+    }
 
     const orderItems = Array.isArray(f.order && f.order.items) ? f.order.items : [];
     const orderItemBySku = new Map();
@@ -305,6 +335,9 @@ function buildItemsFromFulfillments(fulfillments) {
       const fullCode = suf5 ? `${sku6} ${suf5}` : sku6;
 
       totalUnits += qty;
+      if (orderDisplay && ordersMeta[orderDisplay]) {
+        ordersMeta[orderDisplay].q[fullCode] = (ordersMeta[orderDisplay].q[fullCode] || 0) + qty;
+      }
 
       const existing = bySkuKey.get(fullCode);
       if (existing) {
@@ -314,6 +347,12 @@ function buildItemsFromFulfillments(fulfillments) {
         }
         if (fStatus && !existing.st.includes(fStatus)) {
           existing.st.push(fStatus);
+        }
+        if ((fType === "PICKUP" || fType === "SHIPMENT") && !existing.dt.includes(fType)) {
+          existing.dt.push(fType);
+        }
+        if (fDeadline > 0 && (!existing.dl || fDeadline < existing.dl)) {
+          existing.dl = fDeadline;
         }
         continue;
       }
@@ -343,6 +382,8 @@ function buildItemsFromFulfillments(fulfillments) {
         i: -1,
         img: imageUrl,
         st: fStatus ? [fStatus] : [],
+        dt: fType === "PICKUP" || fType === "SHIPMENT" ? [fType] : [],
+        dl: fDeadline,
       });
     }
   }
@@ -351,15 +392,19 @@ function buildItemsFromFulfillments(fulfillments) {
   for (const it of items) {
     it.p.sort();
     it.st.sort();
+    it.dt.sort();
   }
   items.sort((a, b) => {
+    const da = a.dl > 0 ? a.dl : Infinity;
+    const db = b.dl > 0 ? b.dl : Infinity;
+    if (da !== db) return da - db;
     const ga = GROUP_ORDER[a.g] || 99;
     const gb = GROUP_ORDER[b.g] || 99;
     if (ga !== gb) return ga - gb;
     return a.n.localeCompare(b.n, "pt-BR");
   });
 
-  return { items, totalUnits };
+  return { items, totalUnits, ordersMeta };
 }
 
 function buildListLabel(tradingName, includeWaiting, includePicking) {
@@ -434,10 +479,19 @@ async function runSync(options = {}) {
     }
 
     const fulfillments = Array.from(seen.values());
-    const { items, totalUnits } = buildItemsFromFulfillments(fulfillments);
+    const now = Date.now();
+    let overdueOrders = 0;
+    let dueSoonOrders = 0;
+    for (const f of fulfillments) {
+      const dl = parseDeadlineMs(f);
+      if (dl <= 0) continue;
+      if (dl <= now) overdueOrders++;
+      else if (dl - now <= DUE_SOON_MS) dueSoonOrders++;
+    }
+
+    const { items, totalUnits, ordersMeta } = buildItemsFromFulfillments(fulfillments);
     const nextHash = computeItemsHash(items);
     const prevState = await getState();
-    const now = Date.now();
 
     const changed = nextHash !== prevState.lastHash;
     let lastSyncAt = prevState.lastSyncAt || 0;
@@ -450,6 +504,7 @@ async function runSync(options = {}) {
         savedAt: now,
         pdfDateTime: formatDateTimeBR(now),
         items: items.length ? items : null,
+        orders: Object.keys(ordersMeta).length ? ordersMeta : null,
         rawRowCount: totalUnits,
         rawImageCount: items.filter((it) => Boolean(it.img)).length,
         mismatch: false,
@@ -459,6 +514,8 @@ async function runSync(options = {}) {
         linxStats: {
           waitingOrders,
           pickingOrders,
+          overdueOrders,
+          dueSoonOrders,
           totalOrders: waitingOrders + pickingOrders,
           store: ctx.tradingName,
         },
@@ -471,7 +528,15 @@ async function runSync(options = {}) {
     }
 
     if (config.enabled) {
-      setBadge(items.length > 99 ? "99+" : String(items.length), items.length > 0 ? "#16a34a" : "#64748b");
+      const badgeColor =
+        overdueOrders > 0
+          ? "#dc2626"
+          : dueSoonOrders > 0
+            ? "#d97706"
+            : items.length > 0
+              ? "#16a34a"
+              : "#64748b";
+      setBadge(items.length > 99 ? "99+" : String(items.length), badgeColor);
     } else {
       setBadge("OFF", "#64748b");
     }
@@ -489,6 +554,8 @@ async function runSync(options = {}) {
       store: ctx.tradingName,
       waitingOrders,
       pickingOrders,
+      overdueOrders,
+      dueSoonOrders,
       skuCount: items.length,
       unitCount: totalUnits,
       lastCheckAt: now,

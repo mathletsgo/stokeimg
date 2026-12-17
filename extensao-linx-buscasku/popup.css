@@ -153,6 +153,27 @@ h1 span {
   color: #fb7185;
 }
 
+.sla-alert {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: center;
+  border: 1px solid transparent;
+}
+
+.sla-alert.is-overdue {
+  background: rgba(220, 38, 38, 0.18);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.sla-alert.is-soon {
+  background: rgba(217, 119, 6, 0.18);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
 .controls {
   background: #1e293b;
   border: 1px solid #334155;

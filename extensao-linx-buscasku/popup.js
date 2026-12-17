@@ -33,6 +33,20 @@
     $("stat-picking").textContent = String(st.pickingOrders ?? 0);
     $("stat-skus").textContent = String(st.skuCount ?? 0);
 
+    const overdue = Number(st.overdueOrders || 0);
+    const soon = Number(st.dueSoonOrders || 0);
+    const slaEl = $("sla-alert");
+    if (overdue > 0 || soon > 0) {
+      const parts = [];
+      if (overdue > 0) parts.push(`${overdue} ${overdue === 1 ? "atrasado" : "atrasados"}`);
+      if (soon > 0) parts.push(`${soon} ${soon === 1 ? "vence em breve" : "vencem em breve"}`);
+      slaEl.textContent = parts.join(" · ");
+      slaEl.className = `sla-alert ${overdue > 0 ? "is-overdue" : "is-soon"}`;
+      slaEl.hidden = false;
+    } else {
+      slaEl.hidden = true;
+    }
+
     $("opt-enabled").checked = Boolean(cfg.enabled);
     $("opt-interval").value = String(cfg.intervalMin ?? 1);
     $("opt-waiting").checked = Boolean(cfg.includeWaiting);

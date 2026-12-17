@@ -14,15 +14,28 @@
 
 .sep-oms-total-badge {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: center;
   justify-content: center;
-  padding: 5px 12px;
+  gap: 8px;
+  padding: 5px 11px;
   border-radius: 10px;
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.35);
   line-height: 1.15;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.sep-oms-total-badge:active {
+  transform: scale(0.97);
+}
+
+.sep-oms-total-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .sep-oms-total-label {
@@ -39,6 +52,30 @@
   font-weight: 800;
   color: #059669;
   white-space: nowrap;
+  transition: filter 0.2s ease;
+}
+
+.sep-oms-total-badge.is-blurred .sep-oms-total-value {
+  filter: blur(6px);
+  user-select: none;
+}
+
+.sep-oms-eye-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #059669;
+  opacity: 0.85;
+}
+
+.sep-oms-eye-wrap svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sep-oms-total-badge.is-blurred .sep-oms-eye-closed,
+.sep-oms-total-badge:not(.is-blurred) .sep-oms-eye-open {
+  display: none;
 }
 
 :root[data-theme="dark"] .sep-oms-total-badge {
@@ -46,7 +83,8 @@
   border-color: rgba(52, 211, 153, 0.35);
 }
 
-:root[data-theme="dark"] .sep-oms-total-value {
+:root[data-theme="dark"] .sep-oms-total-value,
+:root[data-theme="dark"] .sep-oms-eye-wrap {
   color: #34d399;
 }
 

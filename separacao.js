@@ -1233,6 +1233,34 @@
     return `${fileName}__${result.rawRowCount}__${firstCode}`;
   }
 
+  let isOmsTotalVisible = false;
+  let omsTotalBlurTimer = null;
+
+  function setOmsTotalVisibility(visible) {
+    const badge = $("#sep-oms-total-badge");
+    isOmsTotalVisible = Boolean(visible);
+    if (omsTotalBlurTimer) {
+      clearTimeout(omsTotalBlurTimer);
+      omsTotalBlurTimer = null;
+    }
+    if (badge) {
+      badge.classList.toggle("is-blurred", !isOmsTotalVisible);
+      badge.setAttribute("aria-pressed", String(isOmsTotalVisible));
+    }
+    if (isOmsTotalVisible) {
+      omsTotalBlurTimer = setTimeout(() => {
+        setOmsTotalVisibility(false);
+      }, 15000);
+    }
+  }
+
+  const omsTotalBadgeEl = $("#sep-oms-total-badge");
+  if (omsTotalBadgeEl) {
+    omsTotalBadgeEl.addEventListener("click", () => {
+      setOmsTotalVisibility(!isOmsTotalVisible);
+    });
+  }
+
   function updateOmsTotalValueBadge(isLinxSource) {
     const badge = $("#sep-oms-total-badge");
     const valEl = $("#sep-oms-total-value");

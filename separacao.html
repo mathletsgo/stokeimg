@@ -33,7 +33,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=23" />
-  <link rel="stylesheet" href="separacao.css?v=25" />
+  <link rel="stylesheet" href="separacao.css?v=27" />
 </head>
 
 <body>
@@ -49,6 +49,11 @@
             <p class="brand-subtitle" id="sep-pdf-datetime">Toque abre Foto e QR • ✓ marca escolhido</p>
           </div>
         </a>
+        <div class="sep-oms-total-badge" id="sep-oms-total-badge" hidden
+          title="Soma do valor de todos os pedidos ativos na lista">
+          <span class="sep-oms-total-label">Valor OMS Dia</span>
+          <strong class="sep-oms-total-value" id="sep-oms-total-value">R$ 0,00</strong>
+        </div>
         <div class="brand-actions-right">
           <button type="button" id="theme-toggle-btn" class="theme-toggle-btn"
             aria-label="Alternar tema escuro ou claro" title="Alternar modo escuro / claro">
@@ -379,8 +384,8 @@
   <script src="qrcode.js?v=1"></script>
   <script src="parser.js?v=6"></script>
   <script src="firebase-config.js?v=2"></script>
-  <script src="sync-firebase.js?v=5"></script>
-  <script src="separacao.js?v=32"></script>
+  <script src="sync-firebase.js?v=6"></script>
+  <script src="separacao.js?v=34"></script>
 </body>
 
 </html>

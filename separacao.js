@@ -11,6 +11,7 @@
 
   const STORAGE_THEME_KEY = "cent_sku_theme_v1";
   const STORAGE_CHOSEN_KEY = "bp-ch";
+  const STORAGE_CHOSEN_QTY_KEY = "bp-ch-qty";
   const STORAGE_RUPTURE_KEY = "bp-rup";
   const STORAGE_HARD_KEY = "bp-hard";
   const STORAGE_NOTIF_KEY = "buscasku_order_notif_v1";
@@ -168,6 +169,7 @@
   }
 
   let CH_BY = {};
+  let CH_QTY = {};
   let RUP_BY = {};
   let HARD = new Set();
   let HARD_BY = {};
@@ -175,6 +177,25 @@
   try {
     CH = new Set(JSON.parse(localStorage.getItem(STORAGE_CHOSEN_KEY) || "[]"));
   } catch (_e) { }
+
+  try {
+    const rawQty = JSON.parse(localStorage.getItem(STORAGE_CHOSEN_QTY_KEY) || "{}");
+    if (rawQty && typeof rawQty === "object") CH_QTY = rawQty;
+  } catch (_e) { }
+
+  function getItemTotalQty(e) {
+    return Math.max(1, Math.floor(Number(e && e.q) || 1));
+  }
+
+  function getPickedQty(e) {
+    if (!e || !CH.has(e.f)) return 0;
+    const raw = Number(CH_QTY[e.f]);
+    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1;
+  }
+
+  function isFullyChosen(e) {
+    return getPickedQty(e) >= getItemTotalQty(e);
+  }
 
   try {
     RUP = new Set(JSON.parse(localStorage.getItem(STORAGE_RUPTURE_KEY) || "[]"));
@@ -193,6 +214,7 @@
   function saveCH() {
     try {
       localStorage.setItem(STORAGE_CHOSEN_KEY, JSON.stringify([...CH]));
+      localStorage.setItem(STORAGE_CHOSEN_QTY_KEY, JSON.stringify(CH_QTY));
     } catch (_e) { }
   }
 
@@ -526,7 +548,7 @@
     }
     wrap.hidden = false;
     const total = D.length;
-    const chosenCount = D.filter((e) => CH.has(e.f)).length;
+    const chosenCount = D.filter((e) => isFullyChosen(e)).length;
     const pct = total ? Math.round((chosenCount / total) * 100) : 0;
 
     $("#sep-progress-text").textContent = `${chosenCount}/${total} · ${pct}%`;
@@ -552,10 +574,14 @@
 
   function renderCardHtml(e, i, T, now, opts) {
     const o = opts || {};
-    const isChosen = CH.has(e.f);
+    const totalQty = getItemTotalQty(e);
+    const pickedQty = getPickedQty(e);
+    const isChosen = pickedQty >= totalQty;
+    const isPartial = pickedQty > 0 && pickedQty < totalQty;
+    const remainingQty = Math.max(0, totalQty - pickedQty);
     const isRupture = !isChosen && RUP.has(e.f);
     const isHard = !isChosen && HARD.has(e.f);
-    const chosenByName = isChosen ? CH_BY[e.f] || "" : "";
+    const chosenByName = pickedQty > 0 ? CH_BY[e.f] || "" : "";
     const ruptureByName = isRupture ? RUP_BY[e.f] || "" : "";
     const hardByName = isHard ? HARD_BY[e.f] || "" : "";
     const sla = getSlaInfo(o.deadlineMs !== undefined ? o.deadlineMs : e.dl, now);
@@ -565,20 +591,20 @@
     const hasShipment = !o.hideOrderLine && dTypes.includes("SHIPMENT");
     const firstOrder = !o.hideOrderLine && Array.isArray(e.p) && e.p.length ? e.p[0] : "";
     const extraOrders = !o.hideOrderLine && Array.isArray(e.p) && e.p.length > 1 ? ` +${e.p.length - 1}` : "";
-    const qty = o.orderQty > 0 ? o.orderQty : e.q;
+    const qty = o.orderQty > 0 ? o.orderQty : totalQty;
 
     return `
-      <article class="product-card sep-card${isChosen ? " dn" : ""}${isHard ? " is-hard" : ""}${isOverdue ? " is-overdue" : ""}" data-i="${i}">
+      <article class="product-card sep-card${isChosen ? " dn" : ""}${isPartial ? " is-partial" : ""}${isHard ? " is-hard" : ""}${isOverdue ? " is-overdue" : ""}" data-i="${i}">
         <div class="card-top-section">
           <div class="card-image-box" tabindex="0" role="button" title="Toque para abrir Foto e QR Code">
             ${renderProductImgHtml(e, "card-img")}
             ${isHard ? `<span class="sep-hard-img-badge" title="${hardByName ? `Sinalizado por ${esc(hardByName)}` : "Difícil de encontrar"}"><span class="sep-hard-dot" aria-hidden="true"></span>Difícil</span>` : ""}
-            ${qty > 1 ? `<span class="sep-qty-badge">×${qty}</span>` : ""}
+            ${isPartial ? `<span class="sep-qty-badge is-partial" title="${pickedQty} de ${totalQty} separados (faltam ${remainingQty})">${pickedQty}/${totalQty}</span>` : qty > 1 ? `<span class="sep-qty-badge">×${qty}</span>` : ""}
             <button
               type="button"
-              class="sep-corner-check${isChosen ? " is-checked" : ""}"
+              class="sep-corner-check${isChosen ? " is-checked" : isPartial ? " is-partial" : ""}"
               data-check="${i}"
-              title="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
+              title="${isChosen ? "Desmarcar todos" : isPartial ? `Separar +1 (${pickedQty}/${totalQty})` : totalQty > 1 ? `Separar 1 de ${totalQty}` : "Marcar como escolhido"}"
               aria-label="${isChosen ? "Desmarcar escolhido" : "Marcar como escolhido"}"
               aria-pressed="${isChosen ? "true" : "false"}"
             >
@@ -606,7 +632,8 @@
                 <span class="category-inline-tag">${esc(e.g)}</span>
                 ${hasPickup ? `<span class="sep-delivery-badge is-pickup">Retirada</span>` : ""}
                 ${hasShipment ? `<span class="sep-delivery-badge is-shipment">Envio</span>` : ""}
-                ${chosenByName ? `<span class="sep-picker-badge is-chosen">✓ ${esc(chosenByName.split(/\s+/)[0])}</span>` : ""}
+                ${isChosen && chosenByName ? `<span class="sep-picker-badge is-chosen">✓ ${esc(chosenByName.split(/\s+/)[0])}</span>` : ""}
+                ${isPartial ? `<span class="sep-picker-badge is-partial">Faltam ${remainingQty} (${pickedQty}/${totalQty})</span>` : ""}
                 ${isRupture ? `<span class="sep-picker-badge is-rupture">⚠ ${esc(ruptureByName ? ruptureByName.split(/\s+/)[0] : "Falta")}</span>` : ""}
               </div>
             </div>
@@ -662,9 +689,9 @@
     const isF = (e) => r.items.indexOf(e) < r.nFull;
 
     // Pendentes e Escolhidos
-    const fa = fl.filter((e) => isF(e) && !CH.has(e.f));
-    const pa = fl.filter((e) => !isF(e) && !CH.has(e.f));
-    const ca = onlyPending ? [] : fl.filter((e) => CH.has(e.f));
+    const fa = fl.filter((e) => isF(e) && !isFullyChosen(e));
+    const pa = fl.filter((e) => !isF(e) && !isFullyChosen(e));
+    const ca = onlyPending ? [] : fl.filter((e) => isFullyChosen(e));
 
     // Sem busca ativa, prioriza atrasados e mais urgentes no topo
     if (!q.trim()) {
@@ -706,10 +733,10 @@
 
       const groups = Array.from(byOrder.values());
       groups.forEach((grp) => {
-        grp.doneCount = grp.items.filter((it) => CH.has(it.f)).length;
+        grp.doneCount = grp.items.filter((it) => isFullyChosen(it)).length;
         grp.totalCount = grp.items.length;
         grp.allDone = grp.totalCount > 0 && grp.doneCount === grp.totalCount;
-        grp.items.sort((a, b) => Number(CH.has(a.f)) - Number(CH.has(b.f)));
+        grp.items.sort((a, b) => Number(isFullyChosen(a)) - Number(isFullyChosen(b)));
       });
 
       groups.sort((a, b) => {
@@ -929,9 +956,23 @@
   }
 
   function toggleChosen(e, cardEl) {
-    const added = !CH.has(e.f);
+    const totalQty = getItemTotalQty(e);
+    const currentPicked = getPickedQty(e);
+    let nextPicked;
+    if (currentPicked >= totalQty) {
+      // Já estava 100% escolhido: desmarca tudo e volta para a lista com a quantidade total
+      nextPicked = 0;
+    } else {
+      // Incrementa 1 unidade por clique/duplo-toque
+      nextPicked = currentPicked + 1;
+    }
+
+    const added = nextPicked > 0;
+    const completed = nextPicked >= totalQty;
+
     if (added) {
       CH.add(e.f);
+      CH_QTY[e.f] = nextPicked;
       if (RUP.has(e.f)) {
         RUP.delete(e.f);
         saveRUP();
@@ -946,6 +987,7 @@
       } catch (_v) { }
     } else {
       CH.delete(e.f);
+      delete CH_QTY[e.f];
     }
     saveCH();
     if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
@@ -955,13 +997,23 @@
       } else {
         delete CH_BY[e.f];
       }
-      window.BuscaSkuSync.setChosen(e.f, added);
+      window.BuscaSkuSync.setChosen(e.f, added, nextPicked);
     }
+
+    const toastMsg = !added
+      ? totalQty > 1
+        ? `Desmarcado — todas as ${totalQty} un. voltaram à lista`
+        : "Removido dos escolhidos"
+      : completed
+        ? totalQty > 1
+          ? `✓ Todas as ${totalQty} un. separadas!`
+          : "✓ Marcado como escolhido"
+        : `✓ ${nextPicked} de ${totalQty} separado(s) · faltam ${totalQty - nextPicked}`;
 
     const finishRender = () => {
       render();
-      if (added) pulseProgressBar();
-      showToast(added ? "✓ Marcado como escolhido" : "Removido dos escolhidos");
+      if (completed) pulseProgressBar();
+      showToast(toastMsg);
       if (!$("#dm").hidden) {
         const nextIdx = list.indexOf(e);
         if (nextIdx >= 0) show(nextIdx, activeModalTab);
@@ -970,7 +1022,7 @@
     };
 
     // Anima o card (pop + ripple + brilho verde) antes de mover para o fim da lista
-    if (added && cardEl && $("#dm").hidden) {
+    if (completed && cardEl && $("#dm").hidden) {
       cardEl.classList.add("is-just-chosen");
       updateProgressBar();
       pulseProgressBar();
@@ -986,6 +1038,7 @@
       RUP.add(e.f);
       if (CH.has(e.f)) {
         CH.delete(e.f);
+        delete CH_QTY[e.f];
         saveCH();
       }
       try {
@@ -1180,6 +1233,43 @@
     return `${fileName}__${result.rawRowCount}__${firstCode}`;
   }
 
+  function updateOmsTotalValueBadge(isLinxSource) {
+    const badge = $("#sep-oms-total-badge");
+    const valEl = $("#sep-oms-total-value");
+    if (!badge || !valEl) return;
+
+    const ordersList = Object.values(activeOrdersMeta || {});
+    let total = 0;
+    let hasAnyValue = false;
+    for (const o of ordersList) {
+      const v = Number(o && o.v);
+      if (Number.isFinite(v) && v > 0) {
+        total += v;
+        hasAnyValue = true;
+      }
+    }
+
+    if (!hasAnyValue && !isLinxSource) {
+      badge.hidden = true;
+      return;
+    }
+
+    badge.hidden = false;
+    try {
+      valEl.textContent = total.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      });
+    } catch (_e) {
+      valEl.textContent = `R$ ${total.toFixed(2).replace(".", ",")}`;
+    }
+    const count = ordersList.length;
+    badge.title =
+      count === 1
+        ? "Soma de 1 pedido ativo na lista"
+        : `Soma de ${count} pedidos ativos na lista`;
+  }
+
   function applyLoadedRecord(record, showLoadedToast) {
     const warnBanner = $("#warn-banner");
     warnBanner.hidden = true;
@@ -1188,6 +1278,7 @@
     D = (Array.isArray(record.items) ? record.items : []).map((item) => ({ ...item }));
     IM = record.images || [];
     activeOrdersMeta = record.orders && typeof record.orders === "object" ? record.orders : {};
+    updateOmsTotalValueBadge(record.source === "linx");
     metaStats = {
       name: record.name,
       pdfDateTime: record.pdfDateTime || "",
@@ -1650,6 +1741,7 @@
       render();
     } else if (d.a === "unch") {
       CH.clear();
+      CH_QTY = {};
       CH_BY = {};
       saveCH();
       if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
@@ -1824,7 +1916,9 @@
 
     const alreadyChosen = CH.has(item.f);
     if (!alreadyChosen) {
+      const nextPicked = Math.min(getItemTotalQty(item), getPickedQty(item) + 1);
       CH.add(item.f);
+      CH_QTY[item.f] = nextPicked;
       if (RUP.has(item.f)) {
         RUP.delete(item.f);
         delete RUP_BY[item.f];
@@ -1838,7 +1932,7 @@
       saveCH();
       if (window.BuscaSkuSync && window.BuscaSkuSync.isConfigured()) {
         CH_BY[item.f] = window.BuscaSkuSync.getUserName() || "Separador";
-        window.BuscaSkuSync.setChosen(item.f, true);
+        window.BuscaSkuSync.setChosen(item.f, true, nextPicked);
       }
       render();
     }
@@ -2544,15 +2638,18 @@
 
       const isNewList = remote.id && remote.id !== activePdfId;
       const nextCH = new Set(remote.chosenKeys || []);
+      const nextCHQty = remote.chosenQty && typeof remote.chosenQty === "object" ? remote.chosenQty : {};
       const nextRUP = new Set(remote.ruptureKeys || []);
       const nextHARD = new Set(remote.hardKeys || []);
 
       const chChanged =
-        nextCH.size !== CH.size || [...nextCH].some((k) => !CH.has(k));
+        nextCH.size !== CH.size ||
+        [...nextCH].some((k) => !CH.has(k) || Number(nextCHQty[k] || 1) !== Number(CH_QTY[k] || 1));
       const rupChanged =
         nextRUP.size !== RUP.size || [...nextRUP].some((k) => !RUP.has(k));
 
       CH = nextCH;
+      CH_QTY = { ...nextCHQty };
       RUP = nextRUP;
       HARD = nextHARD;
       CH_BY = remote.chosenBy || {};

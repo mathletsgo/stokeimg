@@ -113,16 +113,19 @@
   function parseMarkMap(obj) {
     const keys = [];
     const byMap = {};
-    if (!obj || typeof obj !== "object") return { keys, byMap };
+    const qtyMap = {};
+    if (!obj || typeof obj !== "object") return { keys, byMap, qtyMap };
     for (const [k, v] of Object.entries(obj)) {
       if (!v) continue;
       const decoded = decodeKey(k);
       keys.push(decoded);
-      if (typeof v === "object" && v.by) {
-        byMap[decoded] = String(v.by).trim();
+      if (typeof v === "object") {
+        if (v.by) byMap[decoded] = String(v.by).trim();
+        const q = Number(v.qty);
+        if (Number.isFinite(q) && q > 0) qtyMap[decoded] = Math.floor(q);
       }
     }
-    return { keys, byMap };
+    return { keys, byMap, qtyMap };
   }
 
   function getOnlineUsersFromState() {
@@ -167,6 +170,7 @@
           ...(currentState || {}),
           chosenKeys: chosen.keys,
           chosenBy: chosen.byMap,
+          chosenQty: chosen.qtyMap,
           ruptureKeys: rupture.keys,
           ruptureBy: rupture.byMap,
           hardKeys: hard.keys,
@@ -435,11 +439,16 @@
     }
   }
 
-  async function setChosen(itemKey, isChosen) {
+  async function setChosen(itemKey, isChosen, qty) {
     const dbUrl = getDbUrl();
     if (!dbUrl || !itemKey) return false;
     const safeKey = encodeKey(itemKey);
-    const body = JSON.stringify({ by: getUserName() || "Separador", at: Date.now() });
+    const safeQty = Math.max(1, Math.floor(Number(qty) || 1));
+    const body = JSON.stringify({
+      by: getUserName() || "Separador",
+      at: Date.now(),
+      qty: safeQty,
+    });
     try {
       const reqs = [
         fetch(`${dbUrl}/${ACTIVE_PATH}/chosen/${encodeURIComponent(safeKey)}.json`, {
@@ -536,6 +545,135 @@
     }
   }
 
+  /* ── Ocorrências persistentes por SKU (/ocorrencias_sku) ── */
+  const ISSUES_PATH = "ocorrencias_sku";
+  let issuesSource = null;
+  let issuesReconnectTimer = null;
+  let issuesCallback = null;
+  let currentIssues = {};
+
+  function decodeIssuesMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object") return out;
+    for (const [k, v] of Object.entries(raw)) {
+      if (v && typeof v === "object" && v.type) {
+        out[decodeKey(k)] = v;
+      }
+    }
+    return out;
+  }
+
+  function emitIssues() {
+    if (typeof issuesCallback === "function") {
+      issuesCallback({ ...currentIssues });
+    }
+  }
+
+  function disconnectIssues() {
+    if (issuesSource) {
+      try {
+        issuesSource.close();
+      } catch (_e) {}
+      issuesSource = null;
+    }
+    clearTimeout(issuesReconnectTimer);
+    issuesReconnectTimer = null;
+  }
+
+  function connectIssuesStream() {
+    disconnectIssues();
+    const dbUrl = getDbUrl();
+    if (!dbUrl) return;
+    try {
+      issuesSource = new EventSource(`${dbUrl}/${ISSUES_PATH}.json`);
+    } catch (_e) {
+      return;
+    }
+    issuesSource.addEventListener("put", function (ev) {
+      try {
+        const msg = JSON.parse(ev.data);
+        const path = msg.path || "/";
+        if (path === "/") {
+          currentIssues = decodeIssuesMap(msg.data);
+        } else {
+          const seg = path.replace(/^\/+/, "").split("/")[0];
+          if (seg) {
+            const dk = decodeKey(seg);
+            if (msg.data && typeof msg.data === "object" && msg.data.type) {
+              currentIssues[dk] = msg.data;
+            } else {
+              delete currentIssues[dk];
+            }
+          }
+        }
+        emitIssues();
+      } catch (_e) {}
+    });
+    issuesSource.addEventListener("patch", function (ev) {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.data && typeof msg.data === "object") {
+          for (const [k, v] of Object.entries(msg.data)) {
+            const dk = decodeKey(k);
+            if (v && typeof v === "object" && v.type) {
+              currentIssues[dk] = v;
+            } else {
+              delete currentIssues[dk];
+            }
+          }
+          emitIssues();
+        }
+      } catch (_e) {}
+    });
+    issuesSource.onerror = function () {
+      disconnectIssues();
+      issuesReconnectTimer = setTimeout(connectIssuesStream, 6000);
+    };
+  }
+
+  function subscribeIssues(onIssuesChange) {
+    issuesCallback = onIssuesChange;
+    connectIssuesStream();
+  }
+
+  async function setItemIssue(itemKey, type, reason) {
+    const dbUrl = getDbUrl();
+    if (!dbUrl || !itemKey) return false;
+    const safeKey = encodeKey(itemKey);
+    const payload = {
+      type: type === "not_found" ? "not_found" : "defect",
+      reason: String(reason || "").trim().slice(0, 180),
+      by: getUserName() || "Separador",
+      at: Date.now(),
+    };
+    try {
+      const res = await fetch(`${dbUrl}/${ISSUES_PATH}/${encodeURIComponent(safeKey)}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      return res.ok;
+    } catch (err) {
+      console.error("[BuscaSkuSync] Erro ao salvar ocorrência:", err);
+      return false;
+    }
+  }
+
+  async function clearItemIssue(itemKey) {
+    const dbUrl = getDbUrl();
+    if (!dbUrl || !itemKey) return false;
+    const safeKey = encodeKey(itemKey);
+    try {
+      const res = await fetch(`${dbUrl}/${ISSUES_PATH}/${encodeURIComponent(safeKey)}.json`, {
+        method: "DELETE",
+      });
+      return res.ok;
+    } catch (err) {
+      console.error("[BuscaSkuSync] Erro ao remover ocorrência:", err);
+      return false;
+    }
+  }
+
   window.addEventListener("pagehide", removePresence);
   window.addEventListener("beforeunload", removePresence);
   document.addEventListener("visibilitychange", function () {
@@ -558,5 +696,8 @@
     setHard,
     clearChosen,
     clearRupture,
+    subscribeIssues,
+    setItemIssue,
+    clearItemIssue,
   };
 })();

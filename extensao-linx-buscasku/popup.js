@@ -48,12 +48,15 @@
     }
 
     $("opt-enabled").checked = Boolean(cfg.enabled);
-    $("opt-interval").value = String(cfg.intervalMin ?? 1);
+    $("opt-interval").value = String(cfg.intervalMin ?? 60);
     $("opt-waiting").checked = Boolean(cfg.includeWaiting);
     $("opt-picking").checked = Boolean(cfg.includePicking);
 
     $("last-sync").textContent = `Último envio: ${formatTime(st.lastSyncAt)}`;
     $("last-check").textContent = `Última checagem: ${formatTime(st.lastCheckAt)}`;
+    $("next-check").textContent = cfg.enabled
+      ? `Próxima checagem: ${formatTime(st.nextCheckAt)}`
+      : "Próxima checagem: pausada";
 
     const btn = $("btn-sync");
     const busy = status === "syncing";
@@ -80,7 +83,7 @@
   });
 
   $("opt-interval").addEventListener("change", (ev) => {
-    updateConfig({ intervalMin: Number(ev.target.value) || 1 }, false);
+    updateConfig({ intervalMin: Number(ev.target.value) || 60 }, false);
   });
 
   $("opt-waiting").addEventListener("change", (ev) => {

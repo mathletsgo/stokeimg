@@ -30,7 +30,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=25" />
+  <link rel="stylesheet" href="style.css?v=28" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -70,78 +70,78 @@
 
       <!-- Kebab Menu Dropdown -->
       <div id="header-kebab-menu" class="kebab-menu-dropdown" role="menu" aria-label="Menu de opções" hidden>
-        <button
-          type="button"
-          id="install-pwa-btn"
-          class="kebab-menu-item kebab-item-install"
-          role="menuitem"
-          title="Instalar BuscaSKU na tela inicial"
-          hidden
-        >
-          <span class="kebab-item-icon" aria-hidden="true">📲</span>
-          <span>Instalar App</span>
-        </button>
-
-        <button
-          type="button"
-          id="theme-toggle-btn"
-          class="kebab-menu-item theme-toggle-btn"
-          role="menuitem"
-          aria-label="Alternar tema escuro ou claro"
-          title="Alternar modo escuro / claro"
-        >
-          <span class="kebab-item-icon" aria-hidden="true">
-            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="5"></circle>
-              <line x1="12" y1="1" x2="12" y2="3"></line>
-              <line x1="12" y1="21" x2="12" y2="23"></line>
-              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-              <line x1="1" y1="12" x2="3" y2="12"></line>
-              <line x1="21" y1="12" x2="23" y2="12"></line>
-              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-            </svg>
-          </span>
-          <span>Alternar tema</span>
-        </button>
-
-        <button
-          type="button"
-          id="toggle-group-mode-btn"
-          class="kebab-menu-item kebab-item-grade is-active"
-          role="menuitemcheckbox"
-          aria-pressed="true"
-          title="Alternar entre Modo Grade (tamanhos juntos no card) e Modo Individual"
-        >
-          Grade: ON
-        </button>
-
-        <div class="kebab-menu-divider" role="separator"></div>
+        <div class="kebab-section-label">Ferramentas</div>
 
         <a
           href="./separacao.html"
           id="open-pdf-mode-link"
           class="kebab-menu-item"
           role="menuitem"
-          title="Abrir OMS LOJA"
+          title="Abrir OMS LOJA 0099"
         >
-          <span class="kebab-item-icon" aria-hidden="true">📄</span>
-          <span>OMS LOJA</span>
+          <span class="kebab-item-icon is-oms" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">OMS LOJA 0099</span>
+            <span class="kebab-item-sub">Separação de pedidos ao vivo</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
         </a>
+
+        <a
+          href="./gerador.html"
+          id="open-generator-link"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Abrir Gerador de Código de Barras e QR Code"
+        >
+          <span class="kebab-item-icon is-gen" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M7 5v14"></path>
+              <path d="M11 5v14"></path>
+              <path d="M16 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">Gerador Barras / QR</span>
+            <span class="kebab-item-sub">Code 128, EAN-13 e etiquetas</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+
+        <div class="kebab-menu-divider" role="separator"></div>
 
         <button
           type="button"
-          id="import-csv-btn"
+          id="open-settings-btn"
           class="kebab-menu-item"
           role="menuitem"
-          title="Importar ou mesclar arquivos CSV"
+          title="Abrir configurações"
         >
-          <span class="kebab-item-icon" aria-hidden="true">＋</span>
-          <span>Importar CSV</span>
+          <span class="kebab-item-icon is-cfg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">Configurações</span>
+            <span class="kebab-item-sub">Tema, grade, CSV e app</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
         </button>
       </div>
 
@@ -363,13 +363,16 @@
       <button type="button" id="qr-modal-pin-btn" class="qr-modal-pin-btn" aria-label="Fixar produto no balcão" title="Fixar / desafixar nos itens de balcão">☆</button>
       <button type="button" id="qr-modal-close" class="qr-modal-close" aria-label="Fechar janela">&times;</button>
 
-      <!-- Seletor de visualização: QR Code ou Foto Ampliada -->
+      <!-- Seletor de visualização: QR Code, Código de Barras ou Foto Ampliada -->
       <div class="modal-view-tabs" role="tablist" aria-label="Modo de visualização">
         <button type="button" id="modal-tab-qr" class="modal-view-tab is-active" role="tab" aria-selected="true">
           QR Code
         </button>
+        <button type="button" id="modal-tab-barcode" class="modal-view-tab" role="tab" aria-selected="false">
+          Barras
+        </button>
         <button type="button" id="modal-tab-photo" class="modal-view-tab" role="tab" aria-selected="false">
-          Foto Ampliada
+          Foto
         </button>
       </div>
 
@@ -378,6 +381,14 @@
         <div class="qr-zoom-hint-row">
           <span id="qr-zoom-label" class="qr-zoom-label">Scroll ou pinça p/ zoom (100%)</span>
           <button type="button" id="qr-zoom-reset-btn" class="qr-zoom-reset-btn" hidden>Resetar</button>
+        </div>
+      </div>
+
+      <div id="modal-barcode-panel" class="modal-visual-panel" hidden>
+        <div id="barcode-canvas-box" class="barcode-canvas-box" aria-live="polite"></div>
+        <div class="barcode-panel-footer">
+          <span class="barcode-format-hint">Code 128 • Pronto para coletor</span>
+          <a id="modal-barcode-print-link" class="barcode-print-link" href="./gerador.html">Imprimir etiqueta ↗</a>
         </div>
       </div>
 
@@ -444,12 +455,121 @@
     </div>
   </div>
 
+  <!-- Modal de Configurações (Tema e Modo Grade) -->
+  <div id="settings-modal" class="qr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+    <div class="qr-modal-card settings-modal-card">
+      <div class="modal-grab-handle" aria-hidden="true"></div>
+      <div class="settings-modal-head">
+        <div class="settings-head-left">
+          <span class="settings-head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </span>
+          <h3 id="settings-modal-title" class="settings-modal-title">Configurações</h3>
+        </div>
+        <button type="button" id="settings-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar configurações">&times;</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Tema do aplicativo</strong>
+            <span class="settings-row-desc">Alternar entre modo escuro e modo claro</span>
+          </div>
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="settings-toggle-btn theme-toggle-btn"
+            aria-label="Alternar tema escuro ou claro"
+            title="Alternar modo escuro / claro"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <span id="theme-toggle-label">Escuro</span>
+          </button>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Modo Grade</strong>
+            <span class="settings-row-desc">Agrupar tamanhos do mesmo produto no card</span>
+          </div>
+          <button
+            type="button"
+            id="toggle-group-mode-btn"
+            class="settings-toggle-btn settings-grade-btn is-active"
+            aria-pressed="true"
+            title="Alternar entre Modo Grade e Modo Individual"
+          >
+            Grade: ON
+          </button>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Importar CSV</strong>
+            <span class="settings-row-desc">Carregar ou mesclar planilhas de produtos</span>
+          </div>
+          <button
+            type="button"
+            id="import-csv-btn"
+            class="settings-toggle-btn"
+            title="Importar ou mesclar arquivos CSV"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Importar</span>
+          </button>
+        </div>
+
+        <div id="settings-install-row" class="settings-row" hidden>
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Instalar App</strong>
+            <span class="settings-row-desc">Adicionar BuscaSKU na tela inicial do aparelho</span>
+          </div>
+          <button
+            type="button"
+            id="install-pwa-btn"
+            class="settings-toggle-btn settings-grade-btn is-active"
+            title="Instalar BuscaSKU na tela inicial"
+            hidden
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Instalar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast visual de confirmação de cópia -->
   <div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
 
   <!-- Módulos da aplicação -->
-  <script src="catalogo.js?v=17"></script>
+  <script src="catalogo.js?v=20"></script>
   <script src="qrcode.js?v=17"></script>
-  <script src="app.js?v=24"></script>
+  <script src="barcode.js?v=1"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>

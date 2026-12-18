@@ -180,11 +180,15 @@
     qrModalPinBtn: document.getElementById("qr-modal-pin-btn"),
     qrModalClose: document.getElementById("qr-modal-close"),
     modalTabQr: document.getElementById("modal-tab-qr"),
+    modalTabBarcode: document.getElementById("modal-tab-barcode"),
     modalTabPhoto: document.getElementById("modal-tab-photo"),
     modalQrPanel: document.getElementById("modal-qr-panel"),
+    modalBarcodePanel: document.getElementById("modal-barcode-panel"),
     modalPhotoPanel: document.getElementById("modal-photo-panel"),
     modalPhotoBox: document.getElementById("modal-photo-box"),
     qrCanvasBox: document.getElementById("qr-canvas-box"),
+    barcodeCanvasBox: document.getElementById("barcode-canvas-box"),
+    modalBarcodePrintLink: document.getElementById("modal-barcode-print-link"),
     qrZoomLabel: document.getElementById("qr-zoom-label"),
     qrZoomResetBtn: document.getElementById("qr-zoom-reset-btn"),
     qrModalSkuBtn: document.getElementById("qr-modal-sku-btn"),
@@ -1946,17 +1950,24 @@
   }
 
   function setModalViewTab(tab) {
-    activeModalTab = tab === "photo" ? "photo" : "qr";
+    activeModalTab = tab === "photo" ? "photo" : tab === "barcode" ? "barcode" : "qr";
+    const isQr = activeModalTab === "qr";
+    const isBarcode = activeModalTab === "barcode";
     const isPhoto = activeModalTab === "photo";
     if (els.modalTabQr) {
-      els.modalTabQr.classList.toggle("is-active", !isPhoto);
-      els.modalTabQr.setAttribute("aria-selected", !isPhoto ? "true" : "false");
+      els.modalTabQr.classList.toggle("is-active", isQr);
+      els.modalTabQr.setAttribute("aria-selected", isQr ? "true" : "false");
+    }
+    if (els.modalTabBarcode) {
+      els.modalTabBarcode.classList.toggle("is-active", isBarcode);
+      els.modalTabBarcode.setAttribute("aria-selected", isBarcode ? "true" : "false");
     }
     if (els.modalTabPhoto) {
       els.modalTabPhoto.classList.toggle("is-active", isPhoto);
       els.modalTabPhoto.setAttribute("aria-selected", isPhoto ? "true" : "false");
     }
-    if (els.modalQrPanel) els.modalQrPanel.hidden = isPhoto;
+    if (els.modalQrPanel) els.modalQrPanel.hidden = !isQr;
+    if (els.modalBarcodePanel) els.modalBarcodePanel.hidden = !isBarcode;
     if (els.modalPhotoPanel) els.modalPhotoPanel.hidden = !isPhoto;
     if (isPhoto && activeQrProduct) {
       renderModalPhoto(activeQrProduct);
@@ -1973,6 +1984,26 @@
     }
 
     els.qrCanvasBox.innerHTML = window.QRCodeGenerator.toSVGString(product.codigo, 4);
+    if (els.barcodeCanvasBox && window.BarcodeGenerator) {
+      try {
+        els.barcodeCanvasBox.innerHTML = window.BarcodeGenerator.toSVGString(product.codigo, {
+          format: "code128",
+          height: 76,
+          moduleWidth: 2,
+          fontSize: 15,
+        });
+      } catch (_e) {
+        els.barcodeCanvasBox.innerHTML = "";
+      }
+    }
+    if (els.modalBarcodePrintLink) {
+      const lbl = product.nome + (product.tamanho ? " (" + product.tamanho + ")" : "");
+      els.modalBarcodePrintLink.href =
+        "./gerador.html?code=" +
+        encodeURIComponent(product.codigo) +
+        "&label=" +
+        encodeURIComponent(lbl);
+    }
     if (!preserveZoom) setQrZoom(1);
     els.qrModalSkuCode.textContent = product.codigo;
     els.qrModalTitle.textContent = product.nome;
@@ -2084,11 +2115,26 @@
     return canvas;
   }
 
+  function buildActiveBarcodeCanvas() {
+    if (!activeQrProduct || !window.BarcodeGenerator) return null;
+    const canvas = document.createElement("canvas");
+    const lbl = activeQrProduct.nome + (activeQrProduct.tamanho ? " (" + activeQrProduct.tamanho + ")" : "");
+    window.BarcodeGenerator.drawToCanvas(canvas, activeQrProduct.codigo, {
+      format: "code128",
+      label: lbl,
+      scale: 4,
+      height: 150,
+      fontSize: 28,
+    });
+    return canvas;
+  }
+
   function downloadActiveQrPng() {
-    const canvas = buildActiveQrCanvas();
+    const isBar = activeModalTab === "barcode";
+    const canvas = isBar ? buildActiveBarcodeCanvas() : buildActiveQrCanvas();
     if (!canvas || !activeQrProduct) return;
     const link = document.createElement("a");
-    link.download = "QR-" + activeQrProduct.codigo + ".png";
+    link.download = (isBar ? "BARRAS-" : "QR-") + activeQrProduct.codigo + ".png";
     link.href = canvas.toDataURL("image/png");
     document.body.appendChild(link);
     link.click();
@@ -2097,6 +2143,7 @@
 
   async function shareActiveQrProduct() {
     if (!activeQrProduct) return;
+    const isBar = activeModalTab === "barcode";
     const shareText =
       activeQrProduct.nome +
       "\nSKU: " +
@@ -2108,11 +2155,15 @@
 
     if (navigator.share) {
       try {
-        const canvas = buildActiveQrCanvas();
+        const canvas = isBar ? buildActiveBarcodeCanvas() : buildActiveQrCanvas();
         if (canvas && typeof canvas.toBlob === "function") {
           const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
           if (blob && typeof File !== "undefined") {
-            const file = new File([blob], "QR-" + activeQrProduct.codigo + ".png", { type: "image/png" });
+            const file = new File(
+              [blob],
+              (isBar ? "BARRAS-" : "QR-") + activeQrProduct.codigo + ".png",
+              { type: "image/png" }
+            );
             if (!navigator.canShare || navigator.canShare({ files: [file] })) {
               await navigator.share({
                 title: "BuscaSKU — " + activeQrProduct.codigo,
@@ -2629,6 +2680,14 @@
     }
 
     // Alternar Modo Dark / Light
+    function syncThemeButtonLabel() {
+      const lbl = document.getElementById("theme-toggle-label");
+      if (!lbl) return;
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      lbl.textContent = isDark ? "Escuro" : "Claro";
+    }
+    syncThemeButtonLabel();
+
     if (els.themeToggleBtn) {
       els.themeToggleBtn.addEventListener("click", function () {
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -2644,6 +2703,7 @@
         try {
           if (window.localStorage) window.localStorage.setItem(STORAGE_THEME_KEY, nextTheme);
         } catch (_e) {}
+        syncThemeButtonLabel();
       });
     }
 
@@ -2882,6 +2942,11 @@
     if (els.modalTabQr) {
       els.modalTabQr.addEventListener("click", function () {
         setModalViewTab("qr");
+      });
+    }
+    if (els.modalTabBarcode) {
+      els.modalTabBarcode.addEventListener("click", function () {
+        setModalViewTab("barcode");
       });
     }
     if (els.modalTabPhoto) {
@@ -3167,10 +3232,16 @@
     });
 
     // Botão nativo de instalação do PWA
+    const settingsInstallRow = document.getElementById("settings-install-row");
+    function setInstallUiVisible(visible) {
+      if (els.installPwaBtn) els.installPwaBtn.hidden = !visible;
+      if (settingsInstallRow) settingsInstallRow.hidden = !visible;
+    }
+
     window.addEventListener("beforeinstallprompt", function (ev) {
       ev.preventDefault();
       deferredInstallPrompt = ev;
-      if (els.installPwaBtn) els.installPwaBtn.hidden = false;
+      setInstallUiVisible(true);
     });
 
     if (els.installPwaBtn) {
@@ -3181,13 +3252,13 @@
           await deferredInstallPrompt.userChoice;
         } catch (_e) {}
         deferredInstallPrompt = null;
-        els.installPwaBtn.hidden = true;
+        setInstallUiVisible(false);
       });
     }
 
     window.addEventListener("appinstalled", function () {
       deferredInstallPrompt = null;
-      if (els.installPwaBtn) els.installPwaBtn.hidden = true;
+      setInstallUiVisible(false);
       showToast("BuscaSKU instalado na tela inicial!");
     });
 
@@ -3244,6 +3315,34 @@
     );
   }
 
+  function setupSettingsModal() {
+    const openBtn = document.getElementById("open-settings-btn");
+    const modal = document.getElementById("settings-modal");
+    const closeBtn = document.getElementById("settings-modal-close");
+    if (!openBtn || !modal) return;
+
+    function openSettings() {
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+    }
+
+    function closeSettings() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    openBtn.addEventListener("click", openSettings);
+    if (closeBtn) closeBtn.addEventListener("click", closeSettings);
+    if (els.importCsvBtn) els.importCsvBtn.addEventListener("click", closeSettings);
+    modal.addEventListener("click", function (ev) {
+      if (ev.target === modal) closeSettings();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !modal.hidden) closeSettings();
+    });
+  }
+
   async function init() {
     loadUserPreferences();
     renderRandomQuickSuggestions();
@@ -3251,6 +3350,7 @@
     setupVoiceSearch();
     setupPwaFeatures();
     setupHeaderKebabMenu();
+    setupSettingsModal();
     try {
       await loadInitialCatalog();
       try {

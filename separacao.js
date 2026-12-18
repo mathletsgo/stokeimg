@@ -880,15 +880,73 @@
     chips();
   }
 
+  let activeBarcodeSource = "sku";
+
+  function renderModalBarcode(e, source) {
+    if (!e || !window.BarcodeGenerator) return;
+    const fullCompact = e.skuFull || e.f.replace(/\s+/g, "");
+    const eanClean = e.eanFull && e.eanFull !== "—" ? String(e.eanFull).replace(/\D/g, "") : "";
+    const useEan = source === "ean" && eanClean.length >= 8;
+    activeBarcodeSource = useEan ? "ean" : "sku";
+
+    const switchEl = $("#dm-barcode-source");
+    if (switchEl) {
+      switchEl.hidden = eanClean.length < 8;
+      const skuBtn = $("#dm-bar-src-sku");
+      const eanBtn = $("#dm-bar-src-ean");
+      if (skuBtn) skuBtn.classList.toggle("is-active", !useEan);
+      if (eanBtn) eanBtn.classList.toggle("is-active", useEan);
+    }
+
+    const targetCode = useEan ? eanClean : fullCompact;
+    const formatMode = useEan ? "auto" : "code128";
+    const box = $("#dm-barcode-box");
+    const hint = $("#dm-barcode-hint");
+    try {
+      const encoded = window.BarcodeGenerator.encode(targetCode, formatMode);
+      if (box) {
+        box.innerHTML = window.BarcodeGenerator.toSVGString(targetCode, {
+          format: formatMode,
+          height: 76,
+          moduleWidth: 2,
+          fontSize: 15,
+        });
+      }
+      if (hint) {
+        hint.textContent = (encoded.formatLabel || "Code 128") + (useEan ? " (EAN)" : " (SKU)");
+      }
+    } catch (_err) {
+      if (box) box.innerHTML = "";
+    }
+
+    const printLink = $("#dm-barcode-print-link");
+    if (printLink) {
+      const lbl = `${e.n}${e.s ? ` (Tam ${e.s})` : ""}`;
+      printLink.setAttribute(
+        "href",
+        `./gerador.html?code=${encodeURIComponent(targetCode)}&label=${encodeURIComponent(lbl)}`
+      );
+    }
+  }
+
   function setModalTab(tab) {
-    activeModalTab = tab;
-    const isQr = tab === "qr";
-    $("#dm-photo-panel").hidden = isQr;
+    activeModalTab = tab === "qr" ? "qr" : tab === "barcode" ? "barcode" : "photo";
+    const isPhoto = activeModalTab === "photo";
+    const isQr = activeModalTab === "qr";
+    const isBarcode = activeModalTab === "barcode";
+    $("#dm-photo-panel").hidden = !isPhoto;
     $("#dm-qr-panel").hidden = !isQr;
-    $("#dm-tab-photo").classList.toggle("is-active", !isQr);
-    $("#dm-tab-photo").setAttribute("aria-selected", String(!isQr));
+    const barPanel = $("#dm-barcode-panel");
+    if (barPanel) barPanel.hidden = !isBarcode;
+    $("#dm-tab-photo").classList.toggle("is-active", isPhoto);
+    $("#dm-tab-photo").setAttribute("aria-selected", String(isPhoto));
     $("#dm-tab-qr").classList.toggle("is-active", isQr);
     $("#dm-tab-qr").setAttribute("aria-selected", String(isQr));
+    const tabBar = $("#dm-tab-barcode");
+    if (tabBar) {
+      tabBar.classList.toggle("is-active", isBarcode);
+      tabBar.setAttribute("aria-selected", String(isBarcode));
+    }
     $("#dm-toggle-qr-label").textContent = isQr ? "Ver Foto" : "Ver QR Code";
   }
 
@@ -909,6 +967,9 @@
     if (window.QRCodeGenerator) {
       $("#dm-qr-box").innerHTML = window.QRCodeGenerator.toSVGString(fullCompact, 4);
     }
+
+    // Código de Barras offline (SKU + opção EAN se disponível)
+    renderModalBarcode(e, "sku");
 
     $("#dm-sku-code").textContent = fullCompact;
     $("#dm-sku-hint").textContent = "Copiar";
@@ -1831,6 +1892,12 @@
       setModalTab("photo");
     } else if (d.a === "tab-qr") {
       setModalTab("qr");
+    } else if (d.a === "tab-barcode") {
+      setModalTab("barcode");
+    } else if (d.a === "bar-src-sku") {
+      if (list[cur]) renderModalBarcode(list[cur], "sku");
+    } else if (d.a === "bar-src-ean") {
+      if (list[cur]) renderModalBarcode(list[cur], "ean");
     } else if (d.a === "toggle-qr") {
       setModalTab(activeModalTab === "qr" ? "photo" : "qr");
     } else if (d.a === "cp") {

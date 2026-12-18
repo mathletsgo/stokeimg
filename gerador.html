@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" id="meta-theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=12" />
+  <link rel="apple-touch-icon" href="logo.svg?v=12" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <title>Gerador de Código de Barras e QR — BuscaSKU</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("cent_sku_theme_v1");
+        var meta = document.getElementById("meta-theme-color");
+        if (saved === "light") {
+          document.documentElement.removeAttribute("data-theme");
+          if (meta) meta.setAttribute("content", "#d90429");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          if (meta) meta.setAttribute("content", "#0f172a");
+        }
+      } catch (_e) { }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=26" />
+  <link rel="stylesheet" href="gerador.css?v=2" />
+</head>
+
+<body>
+  <!-- Cabeçalho no padrão BuscaSKU -->
+  <header class="top-header gen-no-print" id="top-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <a href="./index.html" class="brand-title-group" title="Voltar para o Catálogo BuscaSKU"
+          aria-label="BuscaSKU — Voltar para o início">
+          <img src="logo.svg?v=7" alt="Logo BuscaSKU" class="brand-logo-img" width="34" height="34" />
+          <div class="brand-wordmark-wrap">
+            <h1 class="brand-title">GERADOR <span class="brand-title-accent">COD</span></h1>
+            <p class="brand-subtitle">Código de Barras (Code 128 / EAN-13) e QR Code</p>
+          </div>
+        </a>
+        <div class="brand-actions-right">
+          <button type="button" id="theme-toggle-btn" class="theme-toggle-btn"
+            aria-label="Alternar tema escuro ou claro" title="Alternar modo escuro / claro">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+          <a href="./index.html" class="mode-toggle-pill" style="text-decoration: none;"
+            title="Abrir Catálogo BuscaSKU">Catálogo</a>
+          <a href="./separacao.html" class="mode-toggle-pill" style="text-decoration: none;"
+            title="Abrir OMS LOJA 0099">OMS LOJA 0099</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container gen-main gen-no-print">
+    <!-- Painel de Entrada -->
+    <section class="gen-card gen-input-card" aria-label="Configuração do código">
+      <form id="gen-form" class="gen-form" action="javascript:void(0)" autocomplete="off">
+        <div class="gen-field">
+          <label for="gen-code-input" class="gen-label">Código, SKU, EAN, Pedido ou Texto</label>
+          <div class="gen-input-wrap">
+            <input type="text" id="gen-code-input" class="gen-input gen-input-mono"
+              placeholder="Ex.: 9573622K802, 7891234567895 ou nome do produto..." maxlength="106"
+              spellcheck="false" autocomplete="off" autofocus />
+            <button type="button" id="gen-paste-btn" class="gen-inline-btn" title="Colar da área de transferência">
+              Colar
+            </button>
+            <button type="button" id="gen-clear-btn" class="gen-inline-btn gen-clear-btn"
+              aria-label="Limpar campo" title="Limpar" hidden>&times;</button>
+          </div>
+          <!-- Sugestões automáticas do catálogo local -->
+          <div id="gen-catalog-suggestions" class="gen-suggestions" role="listbox"
+            aria-label="Produtos encontrados no catálogo" hidden></div>
+        </div>
+
+        <div class="gen-field">
+          <label for="gen-label-input" class="gen-label">Rótulo / Descrição da etiqueta <span class="gen-opt">(opcional)</span></label>
+          <input type="text" id="gen-label-input" class="gen-input"
+            placeholder="Ex.: Tênis Nike Revolution 7 • Preto • Tam 41" maxlength="70" autocomplete="off" />
+        </div>
+
+        <div class="gen-controls-row">
+          <div class="gen-control-group">
+            <span class="gen-label">Formato</span>
+            <div class="gen-segmented" id="gen-format-group" role="radiogroup" aria-label="Formato do código">
+              <button type="button" class="gen-seg-btn is-active" data-format="both" aria-checked="true" role="radio">
+                Barras + QR
+              </button>
+              <button type="button" class="gen-seg-btn" data-format="code128" aria-checked="false" role="radio">
+                Code 128
+              </button>
+              <button type="button" class="gen-seg-btn" data-format="ean13" aria-checked="false" role="radio">
+                EAN-13
+              </button>
+              <button type="button" class="gen-seg-btn" data-format="qr" aria-checked="false" role="radio">
+                QR Code
+              </button>
+            </div>
+          </div>
+
+          <div class="gen-control-group gen-control-size">
+            <span class="gen-label">Tamanho na tela</span>
+            <div class="gen-segmented" id="gen-size-group" role="radiogroup" aria-label="Tamanho de visualização">
+              <button type="button" class="gen-seg-btn" data-size="sm" aria-checked="false" role="radio">P</button>
+              <button type="button" class="gen-seg-btn is-active" data-size="md" aria-checked="true" role="radio">M</button>
+              <button type="button" class="gen-seg-btn" data-size="lg" aria-checked="false" role="radio">G</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Painel de Pré-visualização ao vivo -->
+    <section class="gen-card gen-preview-card" aria-label="Pré-visualização do código gerado">
+      <div id="gen-empty-state" class="gen-empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 5v14"></path>
+          <path d="M7 5v14"></path>
+          <path d="M11 5v14"></path>
+          <path d="M15 5v14"></path>
+          <path d="M19 5v14"></path>
+          <path d="M21 5v14"></path>
+        </svg>
+        <h2>Digite ou cole um código acima</h2>
+        <p>O código de barras (Code 128 / EAN-13) e o QR Code aparecem na hora, prontos para bipar na tela, baixar em PNG ou imprimir etiqueta.</p>
+      </div>
+
+      <div id="gen-preview-content" class="gen-preview-content is-size-md" hidden>
+        <div class="gen-preview-meta-bar">
+          <span id="gen-format-badge" class="gen-badge">Code 128 + QR</span>
+          <span id="gen-label-preview" class="gen-label-preview" hidden></span>
+        </div>
+
+        <div id="gen-alert-box" class="gen-alert-box" role="alert" hidden>
+          <span id="gen-alert-text"></span>
+          <button type="button" id="gen-fix-ean-btn" class="gen-fix-btn" hidden>Corrigir dígito</button>
+        </div>
+
+        <div class="gen-codes-stage" id="gen-codes-stage">
+          <div id="gen-barcode-wrap" class="gen-code-box gen-barcode-box">
+            <div id="gen-barcode-svg" class="gen-svg-holder"></div>
+          </div>
+          <div id="gen-qr-wrap" class="gen-code-box gen-qr-box">
+            <div id="gen-qr-svg" class="gen-svg-holder"></div>
+            <div id="gen-qr-caption" class="gen-qr-caption"></div>
+          </div>
+        </div>
+
+        <div class="gen-actions-bar">
+          <button type="button" id="gen-download-btn" class="qr-centauro-btn gen-action-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Baixar PNG</span>
+          </button>
+
+          <button type="button" id="gen-print-open-btn" class="qr-share-btn gen-action-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>Imprimir Etiqueta</span>
+          </button>
+
+          <button type="button" id="gen-copy-btn" class="qr-download-btn gen-action-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copiar</span>
+          </button>
+
+          <button type="button" id="gen-save-history-btn" class="qr-download-btn gen-action-btn"
+            title="Salvar este código no histórico rápido">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Salvar</span>
+          </button>
+        </div>
+
+        <!-- Painel retrátil de opções de impressão -->
+        <div id="gen-print-panel" class="gen-print-panel" hidden>
+          <div class="gen-print-panel-head">
+            <strong>Opções de Impressão</strong>
+            <button type="button" id="gen-print-close-btn" class="gen-inline-btn" aria-label="Fechar opções">&times;</button>
+          </div>
+          <div class="gen-print-grid">
+            <div class="gen-field">
+              <label for="gen-print-paper" class="gen-label">Papel / Etiqueta</label>
+              <select id="gen-print-paper" class="gen-select">
+                <option value="thermal-50x30">Etiqueta Térmica 50 × 30 mm</option>
+                <option value="thermal-60x40">Etiqueta Térmica 60 × 40 mm</option>
+                <option value="a4-grid" selected>Folha A4 (grade de etiquetas)</option>
+              </select>
+            </div>
+            <div class="gen-field">
+              <label for="gen-print-copies" class="gen-label">Quantidade de etiquetas</label>
+              <div class="gen-copies-row">
+                <input type="number" id="gen-print-copies" class="gen-input gen-copies-input" min="1" max="60" value="4" />
+                <div class="gen-copies-presets">
+                  <button type="button" class="gen-preset-btn" data-copies="1">1</button>
+                  <button type="button" class="gen-preset-btn" data-copies="4">4</button>
+                  <button type="button" class="gen-preset-btn" data-copies="8">8</button>
+                  <button type="button" class="gen-preset-btn" data-copies="16">16</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="gen-print-footer">
+            <span class="gen-print-tip">Dica: na janela de impressão, desmarque "Cabeçalhos e rodapés" e use escala 100%.</span>
+            <button type="button" id="gen-print-go-btn" class="qr-centauro-btn gen-print-go-btn">
+              Imprimir agora
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Histórico rápido de códigos gerados -->
+    <section class="gen-card gen-history-card" aria-label="Histórico de códigos gerados">
+      <div class="gen-history-head">
+        <div class="gen-history-title-wrap">
+          <h2 class="gen-history-title">Histórico rápido</h2>
+          <span id="gen-history-count" class="gen-count-pill">0</span>
+        </div>
+        <button type="button" id="gen-history-clear-btn" class="hub-clear-btn" hidden>Limpar tudo</button>
+      </div>
+      <div id="gen-history-empty" class="gen-history-empty">
+        Seus últimos códigos gerados aparecerão aqui para reutilização rápida.
+      </div>
+      <div id="gen-history-list" class="gen-history-list" hidden></div>
+    </section>
+  </main>
+
+  <footer class="site-footer gen-no-print">
+    <span>BuscaSKU • Gerador de Código de Barras e QR</span>
+  </footer>
+
+  <!-- Área invisível na tela, visível apenas na impressão -->
+  <div id="gen-print-sheet" class="gen-print-sheet" aria-hidden="true"></div>
+
+  <!-- Toast de confirmação -->
+  <div id="gen-toast" class="copy-toast" role="status" aria-live="polite"></div>
+
+  <script src="catalogo.js?v=20"></script>
+  <script src="qrcode.js?v=17"></script>
+  <script src="barcode.js?v=1"></script>
+  <script src="gerador.js?v=1"></script>
+</body>
+
+</html>

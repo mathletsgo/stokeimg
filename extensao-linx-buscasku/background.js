@@ -19,7 +19,7 @@ const DUE_SOON_MS = 2 * 60 * 60 * 1000; // 2 horas antes de vencer
 
 const DEFAULT_CONFIG = {
   enabled: true,
-  intervalMin: 1, // 0.5 (30s), 1, 2, 5
+  intervalMin: 60, // 5, 15, 30, 60 (1h), 120 (2h), 180 (3h), 360 (6h)
   includeWaiting: true,
   includePicking: true,
   firebaseUrl: DEFAULT_FIREBASE_URL,
@@ -122,16 +122,32 @@ function parseDeadlineMs(fulfillment) {
   return Number.isFinite(ms) ? ms : 0;
 }
 
-function computeItemsHash(items) {
-  const sig = items
-    .map((it) => `${it.f}|${it.q}|${it.dl || 0}|${(it.dt || []).join(",")}|${(it.p || []).join(",")}`)
+function computeItemsHash(items, ordersMeta) {
+  const itemSig = items
+    .map(
+      (it) =>
+        `${it.f}|${it.q}|${it.dl || 0}|${(it.dt || []).join(",")}|${(it.st || []).join(",")}|${(it.p || []).join(",")}`
+    )
     .join(";");
-  return hashString(sig);
+  const orderSig = Object.keys(ordersMeta || {})
+    .sort()
+    .map((k) => {
+      const m = ordersMeta[k] || {};
+      return `${k}:${m.st || ""}:${m.t || ""}:${m.dl || 0}:${m.v || 0}`;
+    })
+    .join(";");
+  return hashString(`${itemSig}#${orderSig}`);
 }
+
+const ALLOWED_INTERVALS = new Set([5, 15, 30, 60, 120, 180, 360]);
 
 async function getConfig() {
   const data = await chrome.storage.local.get("config");
-  return { ...DEFAULT_CONFIG, ...(data.config || {}) };
+  const cfg = { ...DEFAULT_CONFIG, ...(data.config || {}) };
+  if (!ALLOWED_INTERVALS.has(Number(cfg.intervalMin))) {
+    cfg.intervalMin = DEFAULT_CONFIG.intervalMin;
+  }
+  return cfg;
 }
 
 async function getState() {
@@ -166,19 +182,56 @@ function setBadge(text, color) {
   } catch (_e) {}
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      cache: "no-store",
+      ...options,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw new Error("Tempo esgotado ao conectar");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function scheduleAlarm(config) {
   await chrome.alarms.clear(ALARM_NAME);
   if (!config.enabled) {
     setBadge("OFF", "#64748b");
-    return;
+    return 0;
   }
-  const period = Math.max(0.5, Number(config.intervalMin) || 1);
-  chrome.alarms.create(ALARM_NAME, { periodInMinutes: period });
+  const period = Math.max(5, Number(config.intervalMin) || 60);
+  await chrome.alarms.create(ALARM_NAME, {
+    delayInMinutes: period,
+    periodInMinutes: period,
+  });
+  const alarm = await chrome.alarms.get(ALARM_NAME);
+  return alarm && alarm.scheduledTime ? alarm.scheduledTime : Date.now() + period * 60000;
+}
+
+async function ensureAlarm(config) {
+  if (!config.enabled) {
+    await chrome.alarms.clear(ALARM_NAME);
+    return 0;
+  }
+  const period = Math.max(5, Number(config.intervalMin) || 60);
+  const existing = await chrome.alarms.get(ALARM_NAME);
+  if (existing && Number(existing.periodInMinutes) === period) {
+    return existing.scheduledTime || 0;
+  }
+  return scheduleAlarm(config);
 }
 
 async function fetchStoreContext() {
   const url = `${LINX_ORIGIN}/api/centauro/user?_=${Date.now()}`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "GET",
     credentials: "include",
     headers: { Accept: "application/json, text/plain, */*" },
@@ -261,7 +314,7 @@ async function fetchFulfillmentsByStatus(ctx, status) {
   const all = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const url = buildFulfillmentsUrl(ctx, status, page);
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: "GET",
       credentials: "include",
       headers: { Accept: "application/json, text/plain, */*" },
@@ -415,9 +468,21 @@ function buildListLabel(tradingName, includeWaiting, includePicking) {
   return `Linx ${tradingName} · ${suffix}`;
 }
 
+async function fetchRemoteListId(firebaseUrl) {
+  try {
+    const endpoint = `${normalizeFirebaseUrl(firebaseUrl)}/${ACTIVE_PATH}/id.json`;
+    const res = await fetchWithTimeout(endpoint, { method: "GET" }, 10000);
+    if (!res.ok) return null;
+    const val = await res.json();
+    return typeof val === "string" ? val : null;
+  } catch (_e) {
+    return null;
+  }
+}
+
 async function publishToFirebase(firebaseUrl, payload) {
   const endpoint = `${normalizeFirebaseUrl(firebaseUrl)}/${ACTIVE_PATH}.json`;
-  const res = await fetch(endpoint, {
+  const res = await fetchWithTimeout(endpoint, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -490,15 +555,22 @@ async function runSync(options = {}) {
     }
 
     const { items, totalUnits, ordersMeta } = buildItemsFromFulfillments(fulfillments);
-    const nextHash = computeItemsHash(items);
+    const nextHash = computeItemsHash(items, ordersMeta);
+    const nextId = `linx-${ctx.locationId}-${nextHash}`;
     const prevState = await getState();
 
-    const changed = nextHash !== prevState.lastHash;
+    let changed = nextHash !== prevState.lastHash;
+    if (!changed && !force) {
+      const remoteId = await fetchRemoteListId(config.firebaseUrl);
+      if (remoteId && remoteId !== nextId) {
+        changed = true;
+      }
+    }
     let lastSyncAt = prevState.lastSyncAt || 0;
 
     if (changed || force) {
       const payload = {
-        id: `linx-${ctx.locationId}-${nextHash}`,
+        id: nextId,
         name: buildListLabel(ctx.tradingName, config.includeWaiting, config.includePicking),
         source: "linx",
         savedAt: now,
@@ -548,6 +620,7 @@ async function runSync(options = {}) {
           ? "Lista enviada para o BuscaSKU"
           : "Sem alterações desde a última verificação";
 
+    const nextCheckAt = await ensureAlarm(config);
     return await saveState({
       status: config.enabled ? "synced" : "paused",
       message,
@@ -560,16 +633,19 @@ async function runSync(options = {}) {
       unitCount: totalUnits,
       lastCheckAt: now,
       lastSyncAt,
+      nextCheckAt,
       lastHash: nextHash,
     });
   } catch (err) {
     const now = Date.now();
+    const nextCheckAt = await ensureAlarm(config);
     if (err && err.code === "AUTH_REQUIRED") {
       setBadge("!", "#d97706");
       return await saveState({
         status: "auth_required",
         message: "Sessão expirada — faça login no Linx OMS",
         lastCheckAt: now,
+        nextCheckAt,
       });
     }
     setBadge("ERR", "#dc2626");
@@ -577,6 +653,7 @@ async function runSync(options = {}) {
       status: "error",
       message: err && err.message ? err.message : "Falha ao sincronizar",
       lastCheckAt: now,
+      nextCheckAt,
     });
   } finally {
     isSyncing = false;
@@ -610,8 +687,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || !msg.type) return false;
 
   if (msg.type === "GET_STATUS") {
-    Promise.all([getConfig(), getState()]).then(([config, state]) => {
-      sendResponse({ ok: true, config, state });
+    Promise.all([getConfig(), getState()]).then(async ([config, state]) => {
+      const nextCheckAt = await ensureAlarm(config);
+      const intervalMs = Math.max(5, Number(config.intervalMin) || 60) * 60000;
+      const isOverdue =
+        config.enabled &&
+        !isSyncing &&
+        state.lastCheckAt > 0 &&
+        Date.now() - state.lastCheckAt >= intervalMs;
+
+      if (isOverdue) {
+        runSync({ force: false });
+      }
+      sendResponse({ ok: true, config, state: { ...state, nextCheckAt } });
     });
     return true;
   }
@@ -630,7 +718,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       await chrome.storage.local.set({ config: next });
       await scheduleAlarm(next);
       if (!next.enabled) {
-        const state = await saveState({ status: "paused", message: "Sincronização automática pausada" });
+        const state = await saveState({
+          status: "paused",
+          message: "Sincronização automática pausada",
+          nextCheckAt: 0,
+        });
         sendResponse({ ok: true, config: next, state });
       } else {
         const state = await runSync({ force: Boolean(msg.syncNow) });

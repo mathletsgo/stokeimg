@@ -16,7 +16,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <title>OMS LOJA — BuscaSKU</title>
+  <title>OMS LOJA 0099 — BuscaSKU</title>
   <script>
     (function () {
       try {
@@ -32,7 +32,7 @@
       } catch (_e) { }
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="style.css?v=26" />
   <link rel="stylesheet" href="separacao.css?v=30" />
 </head>
 
@@ -43,7 +43,7 @@
       <div class="oms-auth-brand">
         <img src="logo.svg?v=12" alt="Logo BuscaSKU" width="44" height="44" />
         <div>
-          <h2 id="oms-auth-title" class="oms-auth-title">OMS <span>LOJA</span></h2>
+          <h2 id="oms-auth-title" class="oms-auth-title">OMS <span>LOJA 0099</span></h2>
           <p class="oms-auth-sub">Acesso restrito à equipe autorizada</p>
         </div>
       </div>
@@ -69,7 +69,7 @@
           aria-label="BuscaSKU — Voltar para o início">
           <img src="logo.svg?v=7" alt="Logo BuscaSKU" class="brand-logo-img" width="34" height="34" />
           <div class="brand-wordmark-wrap">
-            <h1 class="brand-title">OMS <span class="brand-title-accent">LOJA</span></h1>
+            <h1 class="brand-title">OMS <span class="brand-title-accent">LOJA 0099</span></h1>
             <p class="brand-subtitle" id="sep-pdf-datetime">Toque abre Foto e QR • ✓ marca escolhido</p>
           </div>
         </a>
@@ -135,6 +135,10 @@
           <a href="./index.html" class="mode-toggle-pill" title="Voltar para o Catálogo completo BuscaSKU"
             style="text-decoration: none;">
             Catálogo
+          </a>
+          <a href="./gerador.html" class="mode-toggle-pill" title="Abrir Gerador de Código de Barras e QR Code"
+            style="text-decoration: none;">
+            Gerador
           </a>
           <button type="button" id="attach-pdf-btn" class="import-csv-btn sep-attach-pill"
             title="Anexar PDF da lista de separação do Linx">
@@ -250,7 +254,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>BuscaSKU • OMS LOJA</span>
+    <span>BuscaSKU • OMS LOJA 0099</span>
   </footer>
 
   <!-- Modal / Gaveta no formato exato do BuscaSKU: abre na Foto Ampliada com botão QR Code -->
@@ -266,7 +270,7 @@
           aria-label="Fechar janela">&times;</button>
       </div>
 
-      <!-- Abas Foto Ampliada / QR Code no padrão do BuscaSKU -->
+      <!-- Abas Foto Ampliada / QR Code / Barras no padrão do BuscaSKU -->
       <div class="modal-view-tabs" role="tablist" aria-label="Visualização do produto">
         <button type="button" id="dm-tab-photo" class="modal-view-tab is-active" role="tab" aria-selected="true"
           data-a="tab-photo">
@@ -274,6 +278,10 @@
         </button>
         <button type="button" id="dm-tab-qr" class="modal-view-tab" role="tab" aria-selected="false" data-a="tab-qr">
           QR Code
+        </button>
+        <button type="button" id="dm-tab-barcode" class="modal-view-tab" role="tab" aria-selected="false"
+          data-a="tab-barcode">
+          Barras
         </button>
       </div>
 
@@ -285,6 +293,19 @@
       <!-- Painel QR Code offline -->
       <div id="dm-qr-panel" class="modal-visual-panel" hidden>
         <div id="dm-qr-box" class="qr-canvas-box"></div>
+      </div>
+
+      <!-- Painel Código de Barras offline -->
+      <div id="dm-barcode-panel" class="modal-visual-panel" hidden>
+        <div id="dm-barcode-source" class="barcode-source-switch" hidden>
+          <button type="button" id="dm-bar-src-sku" class="barcode-source-btn is-active" data-a="bar-src-sku">SKU</button>
+          <button type="button" id="dm-bar-src-ean" class="barcode-source-btn" data-a="bar-src-ean">EAN</button>
+        </div>
+        <div id="dm-barcode-box" class="barcode-canvas-box"></div>
+        <div class="barcode-panel-footer">
+          <span id="dm-barcode-hint" class="barcode-format-hint">Code 128</span>
+          <a id="dm-barcode-print-link" class="barcode-print-link" href="./gerador.html">Imprimir etiqueta ↗</a>
+        </div>
       </div>
 
       <!-- Código SKU clicável para copiar -->
@@ -422,12 +443,13 @@
   </script>
   <!-- html5-qrcode (cdnjs, fallback universal para leitura de código de barras no iOS/Android) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
-  <script src="catalogo.js?v=1"></script>
+  <script src="catalogo.js?v=4"></script>
   <script src="qrcode.js?v=1"></script>
+  <script src="barcode.js?v=1"></script>
   <script src="parser.js?v=6"></script>
   <script src="firebase-config.js?v=2"></script>
   <script src="sync-firebase.js?v=6"></script>
-  <script src="separacao.js?v=40"></script>
+  <script src="separacao.js?v=41"></script>
 </body>
 
 </html>

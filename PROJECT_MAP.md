@@ -44,6 +44,7 @@ Catálogo BuscaSKU (index.html / app.js / style.css)
 | `qrcode.js` | Gerador local de QR Code para o modal do produto e página do gerador. | Raramente. |
 | `barcode.js` | Gerador local de Código de Barras puro (Code 128 + EAN-13, SVG e Canvas, zero dependências). | Ajustes de codificação ou layout de barras. |
 | `gerador.html`, `gerador.js`, `gerador.css` | Tela **Gerador Livre** de Código de Barras e QR Code (busca no catálogo, PNG, impressão térmica/A4 e histórico). | Melhorias no gerador livre ou etiquetas. |
+| `combos-natal.html` | Tela **Combos Loja** (catálogo sazonal de combos ativos na loja + Guia OM / VM, atualizado periodicamente). | Adicionar, remover ou editar combos ativos. |
 | `sw.js` | Service Worker offline-first. **Sempre incrementar `STATIC_CACHE` ao alterar JS/CSS/HTML.** | A cada release web. |
 | `build-data.js` | Lê `.csv`/`.xlsx` de `planilhas/` e raiz → gera `catalogo.js` e copia 14 assets públicos para `dist/`. | Atualizar catálogo ou lista de assets públicos (`PUBLIC_ASSETS`). |
 | `catalogo.js` | Catálogo gerado (`window.__CATALOGO_UNIFICADO__`, ~3.5 MB). **Nunca editar na mão.** | Regenerar via `npm run build`. |
@@ -172,4 +173,5 @@ Catálogo BuscaSKU (index.html / app.js / style.css)
 - **Alterar extensão do Linx:** editar `extensao-linx-buscasku/` → incrementar `version` em `manifest.json` → validar com `node --check` → recarregar (↻) em `chrome://extensions`.
 - **Servidor local para testar no PC/celular:** `python -m http.server 8080 --bind 0.0.0.0` (porta 8080, fora do sandbox no Windows).
 - **Validação rápida:** `node --check` nos `.js` alterados + `npm run build`.
+- **Versão / Build (sempre antes de subir ao GitHub):** incrementar `APP_VERSION` (ex.: `v4.5` → `v4.6`), adicionar nova entrada no topo de `APP_RELEASES` em `app.js` com o resumo do que mudou e atualizar o texto do botão `#open-changelog-btn` em `index.html`.
 - **Git no Windows (sandbox):** comandos de escrita/rede (`git add`, `git commit`, `git push`) precisam rodar fora do sandbox (`BypassSandbox: true`).

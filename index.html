@@ -30,7 +30,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=28" />
+  <link rel="stylesheet" href="style.css?v=34" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -114,6 +114,31 @@
           <span class="kebab-item-text">
             <span class="kebab-item-title">Gerador Barras / QR</span>
             <span class="kebab-item-sub">Code 128, EAN-13 e etiquetas</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+
+        <a
+          href="./combos-natal.html"
+          id="open-combos-link"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Abrir Combos Loja (ativos no período)"
+        >
+          <span class="kebab-item-icon is-combos" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 12 20 22 4 22 4 12"></polyline>
+              <rect x="2" y="7" width="20" height="5"></rect>
+              <line x1="12" y1="22" x2="12" y2="7"></line>
+              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">Combos Loja</span>
+            <span class="kebab-item-sub">Ofertas e combos ativos</span>
           </span>
           <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"></polyline>
@@ -346,6 +371,18 @@
 
   <footer class="site-footer">
     <span>Site criado e desenvolvido por <strong>Mateus</strong></span>
+    <span class="footer-sep" aria-hidden="true">·</span>
+    <span class="footer-fire-wrap">
+      <canvas id="footer-fire-canvas" class="footer-fire-canvas" width="160" height="76" aria-hidden="true"></canvas>
+      <button
+        type="button"
+        id="open-changelog-btn"
+        class="footer-version-btn"
+        title="Ver histórico de atualizações e novidades da versão"
+      >
+        <span id="footer-version-text" class="footer-version-label">v4.5</span>
+      </button>
+    </span>
   </footer>
 
   <!-- Botão flutuante para voltar rápido à busca no celular -->
@@ -473,6 +510,14 @@
       </div>
 
       <div class="settings-list">
+        <div class="settings-row settings-stat-row">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Catálogo disponível</strong>
+            <span class="settings-row-desc">Total de SKUs ativos para consulta</span>
+          </div>
+          <span id="settings-sku-total" class="settings-stat-badge">— SKUs</span>
+        </div>
+
         <div class="settings-row">
           <div class="settings-row-info">
             <strong class="settings-row-title">Tema do aplicativo</strong>
@@ -563,13 +608,37 @@
     </div>
   </div>
 
+  <!-- Modal de Build / Notas da Versão -->
+  <div id="changelog-modal" class="qr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="changelog-modal-title" hidden>
+    <div class="qr-modal-card changelog-modal-card">
+      <div class="modal-grab-handle" aria-hidden="true"></div>
+      <div class="settings-modal-head">
+        <div class="settings-head-left">
+          <span class="settings-head-icon is-changelog" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+          </span>
+          <div>
+            <h3 id="changelog-modal-title" class="settings-modal-title">Atualizações do BuscaSKU</h3>
+            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.5</span>
+          </div>
+        </div>
+        <button type="button" id="changelog-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar notas da versão">&times;</button>
+      </div>
+
+      <div id="changelog-list" class="changelog-list"></div>
+    </div>
+  </div>
+
   <!-- Toast visual de confirmação de cópia -->
   <div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
 
   <!-- Módulos da aplicação -->
-  <script src="catalogo.js?v=20"></script>
+  <script src="catalogo.js?v=21"></script>
   <script src="qrcode.js?v=17"></script>
   <script src="barcode.js?v=1"></script>
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

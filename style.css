@@ -307,6 +307,11 @@ html[data-theme="dark"] .kebab-menu-item:hover {
   color: #2563eb;
 }
 
+.kebab-item-icon.is-combos {
+  background: rgba(5, 150, 105, 0.12);
+  color: #059669;
+}
+
 .kebab-item-icon.is-cfg {
   background: rgba(100, 116, 139, 0.12);
   color: #475569;
@@ -320,6 +325,11 @@ html[data-theme="dark"] .kebab-item-icon.is-oms {
 html[data-theme="dark"] .kebab-item-icon.is-gen {
   background: rgba(96, 165, 250, 0.15);
   color: #60a5fa;
+}
+
+html[data-theme="dark"] .kebab-item-icon.is-combos {
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
 }
 
 html[data-theme="dark"] .kebab-item-icon.is-cfg {
@@ -3615,4 +3625,272 @@ html[data-theme="dark"] .settings-grade-btn.is-active {
   background: var(--brand-primary);
   border-color: var(--brand-primary);
   color: #ffffff;
+}
+
+.settings-stat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(217, 4, 41, 0.1);
+  color: var(--brand-primary);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .settings-stat-badge {
+  background: rgba(255, 42, 75, 0.16);
+  color: #ff4d6a;
+}
+
+/* Botão de versão no rodapé e Modal de Build / Atualizações */
+.footer-sep {
+  margin: 0 6px;
+  opacity: 0.5;
+}
+
+.footer-fire-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.footer-fire-canvas {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 58px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.footer-version-btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 145, 30, 0.65);
+  background: radial-gradient(circle at 50% 100%, #3d1204 0%, #1a0905 58%, #0f0503 100%);
+  color: #fff6e5;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow:
+    0 0 10px rgba(255, 80, 0, 0.55),
+    0 -2px 12px rgba(255, 150, 0, 0.4),
+    inset 0 0 9px rgba(255, 100, 0, 0.42);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.footer-version-label {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(to top, #ffd166 0%, #fffaf0 72%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 4px rgba(255, 120, 0, 0.65));
+}
+
+.footer-version-btn:hover {
+  transform: translateY(-1px) scale(1.06);
+  border-color: rgba(255, 200, 70, 0.9);
+  box-shadow:
+    0 0 16px rgba(255, 95, 0, 0.8),
+    0 -5px 20px rgba(255, 185, 0, 0.65),
+    inset 0 0 13px rgba(255, 130, 0, 0.65);
+}
+
+.footer-version-btn:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-fire-canvas {
+    display: none;
+  }
+}
+
+.changelog-modal-card {
+  text-align: left;
+  align-items: stretch;
+  max-width: 480px;
+}
+
+.settings-head-icon.is-changelog {
+  background: rgba(217, 4, 41, 0.1);
+  color: var(--brand-primary);
+}
+
+html[data-theme="dark"] .settings-head-icon.is-changelog {
+  background: rgba(255, 42, 75, 0.16);
+  color: #ff4d6a;
+}
+
+.changelog-head-sub {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.changelog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.changelog-release {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.changelog-release-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.changelog-release-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.changelog-ver-pill {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: #ffffff;
+}
+
+.changelog-latest-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(5, 150, 105, 0.14);
+  color: #059669;
+}
+
+html[data-theme="dark"] .changelog-latest-pill {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+}
+
+.changelog-date {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.changelog-release-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.changelog-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.changelog-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.changelog-tag {
+  flex: 0 0 auto;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  margin-top: 1px;
+}
+
+.changelog-tag.is-new {
+  background: rgba(5, 150, 105, 0.14);
+  color: #059669;
+}
+
+.changelog-tag.is-improved {
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+}
+
+.changelog-tag.is-catalog {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.changelog-tag.is-fix {
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+}
+
+html[data-theme="dark"] .changelog-tag.is-new {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+}
+
+html[data-theme="dark"] .changelog-tag.is-improved {
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .changelog-tag.is-catalog {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .changelog-tag.is-fix {
+  background: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+}
+
+.changelog-text {
+  flex: 1;
+  min-width: 0;
 }

@@ -3321,7 +3321,15 @@
     const closeBtn = document.getElementById("settings-modal-close");
     if (!openBtn || !modal) return;
 
+    function syncSettingsSkuTotal() {
+      const badge = document.getElementById("settings-sku-total");
+      if (!badge) return;
+      const total = Array.isArray(allProducts) ? allProducts.length : 0;
+      badge.textContent = total.toLocaleString("pt-BR") + " SKUs";
+    }
+
     function openSettings() {
+      syncSettingsSkuTotal();
       modal.hidden = false;
       document.body.classList.add("modal-open");
     }
@@ -3343,6 +3351,240 @@
     });
   }
 
+  const APP_VERSION = "v4.5";
+  const APP_RELEASES = [
+    {
+      version: "v4.5",
+      date: "18/12/2026",
+      title: "Gerador de Códigos, Combos Loja & Novo Menu",
+      changes: [
+        { type: "new", text: "Gerador de Código de Barras (Code 128 e EAN-13) e QR Code com download em PNG, impressão de etiqueta térmica/A4 e histórico rápido." },
+        { type: "new", text: "Aba Barras adicionada nos modais de produto do BuscaSKU e do OMS LOJA 0099 (com alternância SKU / EAN)." },
+        { type: "new", text: "Combos Loja integrado ao menu Ferramentas com catálogo sazonal de combos ativos e Guia OM / VM." },
+        { type: "improved", text: "Menu repaginado com ícones vetoriais e modal de Configurações reunindo Tema, Modo Grade, Importar CSV, Instalar App e contador de SKUs disponíveis." },
+        { type: "improved", text: "Identificação do painel de separação atualizada para OMS LOJA 0099." },
+        { type: "catalog", text: "Catálogo atualizado com novas planilhas de SKUs e tela de histórico de versões/build no rodapé." },
+      ],
+    },
+  ];
+
+  function setupChangelogModal() {
+    const openBtn = document.getElementById("open-changelog-btn");
+    const modal = document.getElementById("changelog-modal");
+    const closeBtn = document.getElementById("changelog-modal-close");
+    const listEl = document.getElementById("changelog-list");
+    const headSub = document.getElementById("changelog-current-label");
+    if (!openBtn || !modal) return;
+
+    const openBtnText = document.getElementById("footer-version-text");
+    if (openBtnText) openBtnText.textContent = APP_VERSION;
+    else openBtn.textContent = APP_VERSION;
+    if (headSub) headSub.textContent = "Build atual: " + APP_VERSION;
+
+    function typeLabel(t) {
+      if (t === "new") return "Novo";
+      if (t === "catalog") return "Catálogo";
+      if (t === "fix") return "Correção";
+      return "Melhoria";
+    }
+
+    function renderReleases() {
+      if (!listEl) return;
+      listEl.innerHTML = APP_RELEASES.map(function (rel, idx) {
+        const itemsHtml = rel.changes
+          .map(function (ch) {
+            return (
+              '<li class="changelog-item">' +
+              '<span class="changelog-tag is-' +
+              escapeHtml(ch.type || "improved") +
+              '">' +
+              escapeHtml(typeLabel(ch.type)) +
+              "</span>" +
+              '<span class="changelog-text">' +
+              escapeHtml(ch.text) +
+              "</span>" +
+              "</li>"
+            );
+          })
+          .join("");
+        return (
+          '<article class="changelog-release">' +
+          '<div class="changelog-release-head">' +
+          '<div class="changelog-release-badges">' +
+          '<span class="changelog-ver-pill">' +
+          escapeHtml(rel.version) +
+          "</span>" +
+          (idx === 0 ? '<span class="changelog-latest-pill">Atual</span>' : "") +
+          "</div>" +
+          '<span class="changelog-date">' +
+          escapeHtml(rel.date) +
+          "</span>" +
+          "</div>" +
+          '<h4 class="changelog-release-title">' +
+          escapeHtml(rel.title) +
+          "</h4>" +
+          '<ul class="changelog-items">' +
+          itemsHtml +
+          "</ul>" +
+          "</article>"
+        );
+      }).join("");
+    }
+
+    function openChangelog() {
+      renderReleases();
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+    }
+
+    function closeChangelog() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    openBtn.addEventListener("click", openChangelog);
+    if (closeBtn) closeBtn.addEventListener("click", closeChangelog);
+    modal.addEventListener("click", function (ev) {
+      if (ev.target === modal) closeChangelog();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !modal.hidden) closeChangelog();
+    });
+
+    // Simulação contínua de fogo volumétrico + faíscas em Canvas 2D (sem loop/corte, pausa fora da tela)
+    const fireCanvas = document.getElementById("footer-fire-canvas");
+    if (fireCanvas && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const ctx = fireCanvas.getContext("2d");
+      const W = fireCanvas.width;
+      const H = fireCanvas.height;
+      const flames = [];
+      const sparks = [];
+      let rafId = null;
+      let isVisible = false;
+      let tick = 0;
+
+      function spawnFlame() {
+        const spread = (Math.random() - 0.5) * 2; // -1..1
+        return {
+          x: W * 0.5 + spread * 34,
+          y: H - 16 + (Math.random() - 0.5) * 4,
+          vx: -spread * 0.14 + (Math.random() - 0.5) * 0.16,
+          vy: -(0.75 + Math.random() * 0.85),
+          r: 10 + Math.random() * 8,
+          life: 1,
+          decay: 0.022 + Math.random() * 0.018,
+          phase: Math.random() * Math.PI * 2,
+        };
+      }
+
+      function spawnSpark() {
+        return {
+          x: W * 0.5 + (Math.random() - 0.5) * 64,
+          y: H - 18 - Math.random() * 8,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -(0.85 + Math.random() * 1.15),
+          r: 0.9 + Math.random() * 1.3,
+          life: 1,
+          decay: 0.017 + Math.random() * 0.02,
+          phase: Math.random() * Math.PI * 2,
+        };
+      }
+
+      for (let i = 0; i < 38; i++) {
+        const f = spawnFlame();
+        f.life = Math.random();
+        f.y -= (1 - f.life) * 32;
+        flames.push(f);
+      }
+      for (let i = 0; i < 12; i++) {
+        const s = spawnSpark();
+        s.life = Math.random();
+        s.y -= (1 - s.life) * 34;
+        sparks.push(s);
+      }
+
+      function drawFireFrame() {
+        if (!isVisible) {
+          rafId = null;
+          return;
+        }
+        tick += 0.06;
+        ctx.clearRect(0, 0, W, H);
+        ctx.globalCompositeOperation = "lighter";
+
+        // 1. Chamas volumétricas subindo e estreitando suavemente
+        for (let i = 0; i < flames.length; i++) {
+          const f = flames[i];
+          f.life -= f.decay;
+          if (f.life <= 0 || f.y < -6) {
+            flames[i] = spawnFlame();
+            continue;
+          }
+          f.x += f.vx + Math.sin(tick + f.phase) * 0.28;
+          f.y += f.vy;
+          // Atração sutil para o centro conforme sobe (formato natural de labareda)
+          f.x += (W * 0.5 - f.x) * 0.018;
+
+          const p = f.life; // 1 (quente/base) -> 0 (ponta/frio)
+          const radius = Math.max(1.5, f.r * (0.28 + p * 0.78));
+          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, radius);
+          if (p > 0.65) {
+            grad.addColorStop(0, "rgba(255, 245, 185, " + (p * 0.52).toFixed(3) + ")");
+            grad.addColorStop(0.45, "rgba(255, 145, 10, " + (p * 0.38).toFixed(3) + ")");
+            grad.addColorStop(1, "rgba(255, 40, 0, 0)");
+          } else if (p > 0.3) {
+            grad.addColorStop(0, "rgba(255, 130, 10, " + (p * 0.48).toFixed(3) + ")");
+            grad.addColorStop(0.55, "rgba(235, 45, 0, " + (p * 0.28).toFixed(3) + ")");
+            grad.addColorStop(1, "rgba(180, 0, 0, 0)");
+          } else {
+            grad.addColorStop(0, "rgba(210, 35, 0, " + (p * 0.42).toFixed(3) + ")");
+            grad.addColorStop(1, "rgba(120, 0, 0, 0)");
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. Faíscas incandescentes subindo
+        for (let i = 0; i < sparks.length; i++) {
+          const s = sparks[i];
+          s.life -= s.decay;
+          if (s.life <= 0 || s.y < 2) {
+            sparks[i] = spawnSpark();
+            continue;
+          }
+          s.x += s.vx + Math.sin(tick * 1.4 + s.phase) * 0.24;
+          s.y += s.vy;
+          const a = Math.max(0, Math.min(1, s.life));
+          const g = Math.floor(125 + 120 * a);
+          ctx.fillStyle = "rgba(255," + g + ",30," + (a * 0.92).toFixed(2) + ")";
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * (0.45 + a * 0.6), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.globalCompositeOperation = "source-over";
+        rafId = requestAnimationFrame(drawFireFrame);
+      }
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(
+          function (entries) {
+            isVisible = Boolean(entries[0] && entries[0].isIntersecting);
+            if (isVisible && !rafId) rafId = requestAnimationFrame(drawFireFrame);
+          },
+          { threshold: 0.05 }
+        );
+        io.observe(fireCanvas);
+      } else {
+        isVisible = true;
+        rafId = requestAnimationFrame(drawFireFrame);
+      }
+    }
+  }
+
   async function init() {
     loadUserPreferences();
     renderRandomQuickSuggestions();
@@ -3351,6 +3593,7 @@
     setupPwaFeatures();
     setupHeaderKebabMenu();
     setupSettingsModal();
+    setupChangelogModal();
     try {
       await loadInitialCatalog();
       try {

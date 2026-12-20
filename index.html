@@ -30,7 +30,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="css/style.css?v=37" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -641,6 +641,26 @@
             <span>Instalar</span>
           </button>
         </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Painel</strong>
+            <span class="settings-row-desc">Acesso restrito com senha</span>
+          </div>
+          <a
+            href="./painel-acessos.html"
+            id="open-panel-link"
+            class="settings-toggle-btn"
+            style="text-decoration: none;"
+            title="Abrir Painel"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Abrir</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -659,7 +679,7 @@
           </span>
           <div>
             <h3 id="changelog-modal-title" class="settings-modal-title">Atualizações do BuscaSKU</h3>
-            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.5</span>
+            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.6</span>
           </div>
         </div>
         <button type="button" id="changelog-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar notas da versão">&times;</button>
@@ -674,8 +694,10 @@
 
   <!-- Módulos da aplicação -->
   <script src="catalogo.js?v=21"></script>
-  <script src="qrcode.js?v=17"></script>
-  <script src="barcode.js?v=1"></script>
-  <script src="app.js?v=35"></script>
+  <script src="js/qrcode.js?v=17"></script>
+  <script src="js/barcode.js?v=1"></script>
+  <script src="js/app.js?v=36"></script>
+  <script src="js/firebase-config.js?v=2" defer></script>
+  <script src="js/analytics.js?v=2" defer></script>
 </body>
 </html>

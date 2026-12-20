@@ -31,24 +31,25 @@ Catálogo BuscaSKU (index.html / app.js / style.css)
 
 ## 2. Mapa de Arquivos
 
-### Raiz (Web App / PWA)
+### Raiz & Pastas (`css/`, `js/`, `scripts/`)
 | Arquivo | Papel | Quando mexer |
 |---|---|---|
-| `index.html`, `app.js`, `style.css` | Tela principal do **Catálogo BuscaSKU** (busca por SKU/nome/cor/marca/tamanho). | Mudanças no catálogo geral. |
+| `index.html`, `js/app.js`, `css/style.css` | Tela principal do **Catálogo BuscaSKU** (busca por SKU/nome/cor/marca/tamanho + filtro Ocultar Marketplace). | Mudanças no catálogo geral. |
 | `separacao.html` | Tela **OMS LOJA** (separação em tempo real + upload de PDF + modais de foto/QR, scanner, histórico, equipe). | Botões/layout da barra, modais, bump de `?v=` dos scripts/CSS. |
-| `separacao.js` | Toda a lógica da tela **OMS LOJA** (~2.400 linhas — ver índice de funções na Seção 3). | Cards, filtros, SLA/prazos, modo Por pedido, marcações, scanner, sync. |
-| `separacao.css` | Estilos específicos da tela **OMS LOJA** (herda tokens de `style.css`, temas claro/escuro). | Visual de cards, badges (SLA, Retirada/Envio, Difícil, Por pedido). |
-| `sync-firebase.js` | Cliente Firebase RTDB via REST + SSE (`window.BuscaSkuSync`). | Protocolo de sync, presença online, `PATCH`/`PUT`/`DELETE`. |
-| `firebase-config.js` | Define `window.BUSCASKU_FIREBASE_URL`. | Trocar URL do Firebase. |
-| `parser.js` | Parser de PDF do Linx (`window.LinxPdfParser`) com `pdf.js`. | Ajustar leitura de PDFs manuais do Linx. |
-| `qrcode.js` | Gerador local de QR Code para o modal do produto e página do gerador. | Raramente. |
-| `barcode.js` | Gerador local de Código de Barras puro (Code 128 + EAN-13, SVG e Canvas, zero dependências). | Ajustes de codificação ou layout de barras. |
-| `gerador.html`, `gerador.js`, `gerador.css` | Tela **Gerador Livre** de Código de Barras e QR Code (busca no catálogo, PNG, impressão térmica/A4 e histórico). | Melhorias no gerador livre ou etiquetas. |
+| `js/separacao.js` | Toda a lógica da tela **OMS LOJA** (~2.400 linhas — ver índice de funções na Seção 3). | Cards, filtros, SLA/prazos, modo Por pedido, marcações, scanner, sync. |
+| `css/separacao.css` | Estilos específicos da tela **OMS LOJA** (herda tokens de `css/style.css`, temas claro/escuro). | Visual de cards, badges (SLA, Retirada/Envio, Difícil, Por pedido). |
+| `js/sync-firebase.js` | Cliente Firebase RTDB via REST + SSE (`window.BuscaSkuSync`). | Protocolo de sync, presença online, `PATCH`/`PUT`/`DELETE`. |
+| `js/firebase-config.js` | Define `window.BUSCASKU_FIREBASE_URL`. | Trocar URL do Firebase. |
+| `js/analytics.js`, `painel-acessos.html` | Telemetria anônima (dia, hora, cidade/UF aproximada, aparelho único) + Painel privado protegido por PIN (acessível em Configurações → Painel). | Ajustes de telemetria ou painel de acessos. |
+| `js/parser.js` | Parser de PDF do Linx (`window.LinxPdfParser`) com `pdf.js`. | Ajustar leitura de PDFs manuais do Linx. |
+| `js/qrcode.js` | Gerador local de QR Code para o modal do produto e página do gerador. | Raramente. |
+| `js/barcode.js` | Gerador local de Código de Barras puro (Code 128 + EAN-13, SVG e Canvas, zero dependências). | Ajustes de codificação ou layout de barras. |
+| `gerador.html`, `js/gerador.js`, `css/gerador.css` | Tela **Gerador Livre** de Código de Barras e QR Code (busca no catálogo, PNG, impressão térmica/A4 e histórico). | Melhorias no gerador livre ou etiquetas. |
 | `combos-natal.html` | Tela **Combos Loja** (catálogo sazonal de combos ativos na loja + Guia OM / VM, atualizado periodicamente). | Adicionar, remover ou editar combos ativos. |
 | `ruptura-loja.html` | Tela **Reposição / Ruptura Loja** (bundle standalone integrado do projeto `RUPTURA LOJA`: importação de `.xlsx`/`.xls`/`.csv` do Mojix, leitor de código de barras, filtros por categoria/modalidade/marca e histórico em IndexedDB). | Reexportar bundle offline de `RUPTURA LOJA` quando houver atualizações. |
 | `sw.js` | Service Worker offline-first. **Sempre incrementar `STATIC_CACHE` ao alterar JS/CSS/HTML.** | A cada release web. |
-| `build-data.js` | Lê `.csv`/`.xlsx` de `planilhas/` e raiz → gera `catalogo.js` e copia 14 assets públicos para `dist/`. | Atualizar catálogo ou lista de assets públicos (`PUBLIC_ASSETS`). |
-| `catalogo.js` | Catálogo gerado (`window.__CATALOGO_UNIFICADO__`, ~3.5 MB). **Nunca editar na mão.** | Regenerar via `npm run build`. |
+| `scripts/build-data.js` | Lê `.csv`/`.xlsx` de `planilhas/` e raiz → gera `catalogo.js` e copia os assets públicos para `dist/`. | Atualizar catálogo ou lista de assets públicos (`PUBLIC_ASSETS`). |
+| `catalogo.js` | Catálogo gerado (`window.__CATALOGO_UNIFICADO__`, ~4.5 MB). **Nunca editar na mão.** | Regenerar via `npm run build`. |
 | `package.json`, `vercel.json`, `manifest.json` | Scripts (`build`, `start`), config Vercel e manifesto PWA. | Config de build/deploy/PWA. |
 
 ### Extensão Chrome (`extensao-linx-buscasku/`)

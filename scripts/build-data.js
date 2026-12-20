@@ -14,7 +14,7 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 
-const ROOT_DIR = __dirname;
+const ROOT_DIR = path.resolve(__dirname, "..");
 
 function normalizeText(value) {
   if (!value) return "";
@@ -815,21 +815,23 @@ fs.mkdirSync(DIST_DIR, { recursive: true });
 
 const PUBLIC_ASSETS = [
   "index.html",
-  "style.css",
-  "app.js",
+  "css/style.css",
+  "js/app.js",
   "separacao.html",
-  "separacao.css",
-  "separacao.js",
+  "css/separacao.css",
+  "js/separacao.js",
   "gerador.html",
-  "gerador.css",
-  "gerador.js",
+  "css/gerador.css",
+  "js/gerador.js",
   "combos-natal.html",
   "ruptura-loja.html",
-  "firebase-config.js",
-  "sync-firebase.js",
-  "parser.js",
-  "qrcode.js",
-  "barcode.js",
+  "js/firebase-config.js",
+  "js/sync-firebase.js",
+  "js/analytics.js",
+  "painel-acessos.html",
+  "js/parser.js",
+  "js/qrcode.js",
+  "js/barcode.js",
   "catalogo.js",
   "logo.svg",
   "manifest.json",
@@ -839,7 +841,9 @@ const PUBLIC_ASSETS = [
 for (const asset of PUBLIC_ASSETS) {
   const src = path.join(ROOT_DIR, asset);
   if (fs.existsSync(src)) {
-    fs.copyFileSync(src, path.join(DIST_DIR, asset));
+    const dest = path.join(DIST_DIR, asset);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
   }
 }
 

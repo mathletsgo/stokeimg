@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Painel de Acessos · BuscaSKU</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=12" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --accent-soft: rgba(239, 68, 68, 0.16);
+      --blue: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* PIN Gate */
+    .pin-gate {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .pin-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      color: #f87171;
+      display: grid;
+      place-items: center;
+    }
+    .pin-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .pin-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .pin-input {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 22px;
+      letter-spacing: 0.35em;
+      text-align: center;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .pin-input:focus {
+      border-color: var(--accent);
+    }
+    .pin-btn {
+      width: 100%;
+      height: 44px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pin-btn:hover { filter: brightness(1.08); }
+    .pin-error {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #f87171;
+      min-height: 18px;
+    }
+
+    /* App Layout */
+    .app-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 48px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-block h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-block p {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn.is-active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+    .btn.is-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Period Tabs */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .period-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .period-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .period-tab.is-active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .status-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      margin-top: 6px;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Charts Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Bar Chart (Hours) */
+    .hours-chart {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      align-items: end;
+      gap: 4px;
+      height: 150px;
+      padding-top: 18px;
+    }
+    .hour-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+    .hour-bar-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .hour-bar {
+      width: 100%;
+      min-height: 3px;
+      border-radius: 4px 4px 2px 2px;
+      background: linear-gradient(180deg, #f87171, #ef4444);
+      opacity: 0.88;
+      transition: height 0.25s ease;
+    }
+    .hour-bar.is-zero {
+      background: rgba(148, 163, 184, 0.16);
+      height: 3px !important;
+    }
+    .hour-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Breakdown Bars */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bar-item-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--blue);
+    }
+
+    /* Daily List */
+    .daily-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .daily-row {
+      display: grid;
+      grid-template-columns: 92px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .daily-date {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .daily-meta {
+      font-size: 12px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* History Table */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill.is-active {
+      background: var(--accent-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .page-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .page-tag.is-catalogo { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+    .page-tag.is-oms { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+    .page-tag.is-gerador { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+    .page-tag.is-combos { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .page-tag.is-ruptura { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+
+    .visitor-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--text);
+    }
+    .visitor-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .empty-msg {
+      padding: 24px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 860px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .hour-lbl { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Tela de PIN -->
+  <section id="pin-gate" class="pin-gate">
+    <form id="pin-form" class="pin-card" autocomplete="off">
+      <div class="pin-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h1 class="pin-title">Painel Privado</h1>
+      <p class="pin-sub">Digite o PIN para consultar os acessos anônimos do BuscaSKU.</p>
+      <input
+        id="pin-input"
+        class="pin-input"
+        type="password"
+        inputmode="numeric"
+        maxlength="12"
+        placeholder="••••"
+        aria-label="PIN de acesso"
+        autofocus
+      />
+      <button type="submit" class="pin-btn">Desbloquear</button>
+      <div id="pin-error" class="pin-error"></div>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="app-wrap" class="app-wrap" hidden>
+    <header class="topbar">
+      <div class="brand-block">
+        <h1>Painel de Acessos · BuscaSKU</h1>
+        <p>Telemetria anônima por aparelho, tela, dia e horário exato (sem dados pessoais).</p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="ignore-device-btn" class="btn" title="Não contar os acessos feitos por este aparelho">
+          Ignorar este aparelho: OFF
+        </button>
+        <button type="button" id="refresh-btn" class="btn is-primary">Atualizar</button>
+        <button type="button" id="lock-btn" class="btn">Bloquear</button>
+        <a href="./index.html" class="btn">← BuscaSKU</a>
+      </div>
+    </header>
+
+    <div class="controls-row">
+      <div class="period-tabs" role="tablist" aria-label="Período">
+        <button type="button" class="period-tab" data-period="1">Hoje</button>
+        <button type="button" class="period-tab is-active" data-period="7">7 dias</button>
+        <button type="button" class="period-tab" data-period="30">30 dias</button>
+        <button type="button" class="period-tab" data-period="0">Tudo</button>
+      </div>
+      <span id="status-note" class="status-note">Carregando dados...</span>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total de Acessos</div>
+        <div id="kpi-total" class="kpi-value">—</div>
+        <div id="kpi-total-sub" class="kpi-sub">no período selecionado</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Aparelhos Únicos</div>
+        <div id="kpi-unique" class="kpi-value">—</div>
+        <div id="kpi-unique-sub" class="kpi-sub">visitantes anônimos distintos</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Acessos Hoje</div>
+        <div id="kpi-today" class="kpi-value">—</div>
+        <div id="kpi-today-sub" class="kpi-sub">— aparelhos únicos hoje</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Horário de Pico</div>
+        <div id="kpi-peak" class="kpi-value">—</div>
+        <div id="kpi-peak-sub" class="kpi-sub">faixa mais movimentada</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Acessos por Horário (0h–23h)</div>
+            <div class="panel-sub">Distribuição de uso ao longo do dia</div>
+          </div>
+        </div>
+        <div id="hours-chart" class="hours-chart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Telas &amp; Dispositivos</div>
+            <div class="panel-sub">Onde o pessoal mais acessa</div>
+          </div>
+        </div>
+        <div id="pages-breakdown" class="bar-list"></div>
+        <div id="devices-breakdown" class="bar-list" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.07);"></div>
+      </div>
+    </section>
+
+    <section class="grid-2" style="margin-bottom: 16px;">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Resumo por Dia</div>
+            <div class="panel-sub">Total de acessos e aparelhos únicos em cada data</div>
+          </div>
+        </div>
+        <div id="daily-list" class="daily-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Localizações Aproximadas</div>
+            <div class="panel-sub">Cidades com mais acessos (sem GPS nem IP)</div>
+          </div>
+        </div>
+        <div id="cities-breakdown" class="bar-list"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head" style="flex-wrap: wrap;">
+        <div>
+          <div class="panel-title">Histórico de Acessos (Dia e Horário Exato)</div>
+          <div class="panel-sub">Últimos 200 registros no período selecionado</div>
+        </div>
+        <div id="page-filters" class="filter-pills">
+          <button type="button" class="pill is-active" data-page="all">Todas</button>
+          <button type="button" class="pill" data-page="catalogo">BuscaSKU</button>
+          <button type="button" class="pill" data-page="oms">OMS Loja</button>
+          <button type="button" class="pill" data-page="gerador">Gerador</button>
+          <button type="button" class="pill" data-page="combos">Combos</button>
+          <button type="button" class="pill" data-page="ruptura">Reposição</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Horário</th>
+              <th>Tela</th>
+              <th>Visitante (Anônimo)</th>
+              <th>Localização</th>
+              <th>Dispositivo</th>
+              <th>Modo</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/firebase-config.js?v=2"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const EXPECTED_PIN_HASH = "e48211f54fea89fd";
+      const SESSION_UNLOCK_KEY = "buscasku_stats_unlocked_v1";
+      const IGNORE_KEY = "buscasku_analytics_ignore_v1";
+
+      const PAGE_META = {
+        catalogo: { label: "BuscaSKU", cls: "is-catalogo", color: "#ef4444" },
+        oms: { label: "OMS LOJA 0099", cls: "is-oms", color: "#3b82f6" },
+        gerador: { label: "Gerador Barras/QR", cls: "is-gerador", color: "#a855f7" },
+        combos: { label: "Combos Loja", cls: "is-combos", color: "#10b981" },
+        ruptura: { label: "Reposição / Ruptura", cls: "is-ruptura", color: "#f59e0b" },
+      };
+
+      const VISITOR_COLORS = ["#f87171", "#60a5fa", "#34d399", "#fbbf24", "#c084fc", "#2dd4bf", "#fb923c", "#f472b6"];
+
+      let allEvents = [];
+      let currentPeriodDays = 7;
+      let currentPageFilter = "all";
+
+      const els = {
+        pinGate: document.getElementById("pin-gate"),
+        pinForm: document.getElementById("pin-form"),
+        pinInput: document.getElementById("pin-input"),
+        pinError: document.getElementById("pin-error"),
+        appWrap: document.getElementById("app-wrap"),
+        ignoreBtn: document.getElementById("ignore-device-btn"),
+        refreshBtn: document.getElementById("refresh-btn"),
+        lockBtn: document.getElementById("lock-btn"),
+        statusNote: document.getElementById("status-note"),
+        kpiTotal: document.getElementById("kpi-total"),
+        kpiTotalSub: document.getElementById("kpi-total-sub"),
+        kpiUnique: document.getElementById("kpi-unique"),
+        kpiToday: document.getElementById("kpi-today"),
+        kpiTodaySub: document.getElementById("kpi-today-sub"),
+        kpiPeak: document.getElementById("kpi-peak"),
+        kpiPeakSub: document.getElementById("kpi-peak-sub"),
+        hoursChart: document.getElementById("hours-chart"),
+        pagesBreakdown: document.getElementById("pages-breakdown"),
+        devicesBreakdown: document.getElementById("devices-breakdown"),
+        dailyList: document.getElementById("daily-list"),
+        citiesBreakdown: document.getElementById("cities-breakdown"),
+        historyTbody: document.getElementById("history-tbody"),
+      };
+
+      function hashPin(pin) {
+        const s = "bsku_pin_v1:" + String(pin || "").trim();
+        let h1 = 0x811c9dc5;
+        let h2 = 0x9e3779b9;
+        for (let i = 0; i < s.length; i++) {
+          const c = s.charCodeAt(i);
+          h1 = Math.imul(h1 ^ c, 0x01000193);
+          h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+        }
+        return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+      }
+
+      function visitorColor(uid) {
+        let sum = 0;
+        for (let i = 0; i < uid.length; i++) sum += uid.charCodeAt(i);
+        return VISITOR_COLORS[sum % VISITOR_COLORS.length];
+      }
+
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatLocalDateKey(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
+      }
+
+      function formatDateBr(dayKey) {
+        const parts = String(dayKey || "").split("-");
+        if (parts.length === 3) return parts[2] + "/" + parts[1] + "/" + parts[0];
+        return dayKey;
+      }
+
+      function formatTimeBr(ts) {
+        const d = new Date(ts);
+        return (
+          String(d.getHours()).padStart(2, "0") +
+          ":" +
+          String(d.getMinutes()).padStart(2, "0") +
+          ":" +
+          String(d.getSeconds()).padStart(2, "0")
+        );
+      }
+
+      function syncIgnoreBtn() {
+        let ignored = false;
+        try { ignored = localStorage.getItem(IGNORE_KEY) === "1"; } catch (_e) {}
+        els.ignoreBtn.classList.toggle("is-active", ignored);
+        els.ignoreBtn.textContent = ignored ? "Ignorar este aparelho: ON" : "Ignorar este aparelho: OFF";
+      }
+
+      function unlock() {
+        els.pinGate.hidden = true;
+        els.appWrap.hidden = false;
+        syncIgnoreBtn();
+        loadData();
+      }
+
+      function lock() {
+        try { sessionStorage.removeItem(SESSION_UNLOCK_KEY); } catch (_e) {}
+        els.appWrap.hidden = true;
+        els.pinGate.hidden = false;
+        els.pinInput.value = "";
+        els.pinError.textContent = "";
+        els.pinInput.focus();
+      }
+
+      async function loadData() {
+        const dbUrl = String(window.BUSCASKU_FIREBASE_URL || "").trim().replace(/\/+$/, "");
+        if (!dbUrl) {
+          els.statusNote.textContent = "Firebase não configurado.";
+          return;
+        }
+        els.statusNote.textContent = "Atualizando...";
+        try {
+          const res = await fetch(dbUrl + "/acessos.json", { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const raw = await res.json();
+          const list = [];
+          if (raw && typeof raw === "object") {
+            Object.keys(raw).forEach(function (dayKey) {
+              const bucket = raw[dayKey];
+              if (!bucket || typeof bucket !== "object") return;
+              Object.keys(bucket).forEach(function (pushId) {
+                const ev = bucket[pushId];
+                if (!ev || typeof ev !== "object" || !ev.ts) return;
+                list.push({
+                  day: dayKey,
+                  ts: Number(ev.ts) || 0,
+                  h: typeof ev.h === "number" ? ev.h : new Date(ev.ts).getHours(),
+                  p: String(ev.p || "catalogo"),
+                  u: String(ev.u || "anon"),
+                  d: String(ev.d || "Mobile"),
+                  m: String(ev.m || "Web"),
+                  l: String(ev.l || ""),
+                });
+              });
+            });
+          }
+          list.sort(function (a, b) { return b.ts - a.ts; });
+          allEvents = list;
+          els.statusNote.textContent = "Atualizado às " + formatTimeBr(Date.now());
+          render();
+        } catch (err) {
+          els.statusNote.textContent = "Erro ao carregar: " + (err && err.message ? err.message : "falha de rede");
+        }
+      }
+
+      function getFilteredEvents() {
+        if (currentPeriodDays === 0) return allEvents;
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (currentPeriodDays - 1));
+        const minKey = formatLocalDateKey(start);
+        return allEvents.filter(function (ev) { return ev.day >= minKey; });
+      }
+
+      function render() {
+        const events = getFilteredEvents();
+        const todayKey = formatLocalDateKey(new Date());
+        const todayEvents = allEvents.filter(function (ev) { return ev.day === todayKey; });
+
+        const uniqueAll = new Set(events.map(function (e) { return e.u; })).size;
+        const uniqueToday = new Set(todayEvents.map(function (e) { return e.u; })).size;
+
+        // Hours distribution
+        const hours = new Array(24).fill(0);
+        events.forEach(function (e) {
+          if (e.h >= 0 && e.h < 24) hours[e.h]++;
+        });
+        let peakHour = -1;
+        let peakCount = 0;
+        hours.forEach(function (cnt, hr) {
+          if (cnt > peakCount) { peakCount = cnt; peakHour = hr; }
+        });
+
+        els.kpiTotal.textContent = events.length.toLocaleString("pt-BR");
+        els.kpiTotalSub.textContent =
+          currentPeriodDays === 1 ? "somente hoje" :
+          currentPeriodDays === 0 ? "histórico completo" :
+          "últimos " + currentPeriodDays + " dias";
+        els.kpiUnique.textContent = uniqueAll.toLocaleString("pt-BR");
+        els.kpiToday.textContent = todayEvents.length.toLocaleString("pt-BR");
+        els.kpiTodaySub.textContent = uniqueToday + " aparelho(s) único(s) hoje";
+        if (peakHour >= 0) {
+          const hStart = String(peakHour).padStart(2, "0") + "h";
+          const hEnd = String((peakHour + 1) % 24).padStart(2, "0") + "h";
+          els.kpiPeak.textContent = hStart + "–" + hEnd;
+          els.kpiPeakSub.textContent = peakCount + " acesso(s) nessa faixa";
+        } else {
+          els.kpiPeak.textContent = "—";
+          els.kpiPeakSub.textContent = "sem acessos no período";
+        }
+
+        // Render Hours chart
+        const maxHour = Math.max(1, peakCount);
+        els.hoursChart.innerHTML = hours.map(function (cnt, hr) {
+          const pct = Math.round((cnt / maxHour) * 100);
+          const label = hr % 2 === 0 ? String(hr).padStart(2, "0") : "";
+          return (
+            '<div class="hour-col" title="' + String(hr).padStart(2, "0") + 'h: ' + cnt + ' acesso(s)">' +
+              '<div class="hour-bar-wrap">' +
+                '<div class="hour-bar' + (cnt === 0 ? " is-zero" : "") + '" style="height:' + pct + '%"></div>' +
+              '</div>' +
+              '<span class="hour-lbl">' + label + '</span>' +
+            '</div>'
+          );
+        }).join("");
+
+        // Pages breakdown
+        const pageCounts = {};
+        const deviceCounts = { Mobile: 0, Desktop: 0 };
+        const modeCounts = { PWA: 0, Web: 0 };
+        events.forEach(function (e) {
+          pageCounts[e.p] = (pageCounts[e.p] || 0) + 1;
+          if (e.d === "Desktop") deviceCounts.Desktop++;
+          else deviceCounts.Mobile++;
+          if (e.m === "PWA") modeCounts.PWA++;
+          else modeCounts.Web++;
+        });
+
+        const totalSafe = Math.max(1, events.length);
+        const pageEntries = Object.keys(PAGE_META)
+          .map(function (k) { return { key: k, count: pageCounts[k] || 0, meta: PAGE_META[k] }; })
+          .sort(function (a, b) { return b.count - a.count; });
+
+        els.pagesBreakdown.innerHTML = pageEntries.map(function (item) {
+          const pct = Math.round((item.count / totalSafe) * 100);
+          return (
+            '<div>' +
+              '<div class="bar-item-top"><span>' + escapeHtml(item.meta.label) + '</span><strong>' + item.count + ' (' + pct + '%)</strong></div>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + item.meta.color + '"></div></div>' +
+            '</div>'
+          );
+        }).join("");
+
+        const mobPct = Math.round((deviceCounts.Mobile / totalSafe) * 100);
+        const pwaPct = Math.round((modeCounts.PWA / totalSafe) * 100);
+        els.devicesBreakdown.innerHTML =
+          '<div>' +
+            '<div class="bar-item-top"><span>Celular vs PC</span><strong>' + deviceCounts.Mobile + ' Celular (' + mobPct + '%) · ' + deviceCounts.Desktop + ' PC</strong></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + mobPct + '%;background:#38bdf8"></div></div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="bar-item-top"><span>App Instalado (PWA) vs Navegador</span><strong>' + modeCounts.PWA + ' PWA (' + pwaPct + '%) · ' + modeCounts.Web + ' Web</strong></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + pwaPct + '%;background:#22c55e"></div></div>' +
+          '</div>';
+
+        // Daily summary
+        const dayMap = new Map();
+        events.forEach(function (e) {
+          let entry = dayMap.get(e.day);
+          if (!entry) {
+            entry = { count: 0, users: new Set() };
+            dayMap.set(e.day, entry);
+          }
+          entry.count++;
+          entry.users.add(e.u);
+        });
+        const dayKeys = Array.from(dayMap.keys()).sort().reverse();
+        const maxDay = dayKeys.reduce(function (m, k) { return Math.max(m, dayMap.get(k).count); }, 1);
+        if (!dayKeys.length) {
+          els.dailyList.innerHTML = '<div class="empty-msg">Nenhum acesso registrado neste período ainda.</div>';
+        } else {
+          els.dailyList.innerHTML = dayKeys.map(function (k) {
+            const d = dayMap.get(k);
+            const pct = Math.round((d.count / maxDay) * 100);
+            return (
+              '<div class="daily-row">' +
+                '<span class="daily-date">' + formatDateBr(k) + '</span>' +
+                '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:#ef4444"></div></div>' +
+                '<span class="daily-meta"><strong>' + d.count + '</strong> acessos · ' + d.users.size + ' únicos</span>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        // Cities breakdown
+        const cityMap = new Map();
+        events.forEach(function (e) {
+          const loc = e.l || "Não identificada";
+          cityMap.set(loc, (cityMap.get(loc) || 0) + 1);
+        });
+        const cityEntries = Array.from(cityMap.entries())
+          .sort(function (a, b) { return b[1] - a[1]; })
+          .slice(0, 8);
+        if (!cityEntries.length) {
+          els.citiesBreakdown.innerHTML = '<div class="empty-msg">Nenhuma localização registrada neste período ainda.</div>';
+        } else {
+          els.citiesBreakdown.innerHTML = cityEntries.map(function (entry) {
+            const pct = Math.round((entry[1] / totalSafe) * 100);
+            return (
+              '<div>' +
+                '<div class="bar-item-top"><span>' + escapeHtml(entry[0]) + '</span><strong>' + entry[1] + ' (' + pct + '%)</strong></div>' +
+                '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:#f59e0b"></div></div>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        // Detailed history table
+        const histEvents = (currentPageFilter === "all"
+          ? events
+          : events.filter(function (e) { return e.p === currentPageFilter; })
+        ).slice(0, 200);
+
+        if (!histEvents.length) {
+          els.historyTbody.innerHTML = '<tr><td colspan="7" class="empty-msg">Nenhum acesso encontrado para este filtro.</td></tr>';
+        } else {
+          els.historyTbody.innerHTML = histEvents.map(function (e) {
+            const meta = PAGE_META[e.p] || { label: e.p, cls: "is-catalogo" };
+            const shortId = e.u.slice(0, 4).toUpperCase();
+            return (
+              '<tr>' +
+                '<td>' + formatDateBr(e.day) + '</td>' +
+                '<td><strong>' + formatTimeBr(e.ts) + '</strong></td>' +
+                '<td><span class="page-tag ' + meta.cls + '">' + escapeHtml(meta.label) + '</span></td>' +
+                '<td><span class="visitor-badge"><span class="visitor-dot" style="background:' + visitorColor(e.u) + '"></span>Aparelho #' + escapeHtml(shortId) + '</span></td>' +
+                '<td>' + escapeHtml(e.l || "—") + '</td>' +
+                '<td>' + escapeHtml(e.d) + '</td>' +
+                '<td>' + escapeHtml(e.m) + '</td>' +
+              '</tr>'
+            );
+          }).join("");
+        }
+      }
+
+      // Events
+      els.pinForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (hashPin(els.pinInput.value) === EXPECTED_PIN_HASH) {
+          try { sessionStorage.setItem(SESSION_UNLOCK_KEY, "1"); } catch (_e) {}
+          els.pinError.textContent = "";
+          unlock();
+        } else {
+          els.pinError.textContent = "PIN incorreto. Tente novamente.";
+          els.pinInput.select();
+        }
+      });
+
+      els.lockBtn.addEventListener("click", lock);
+      els.refreshBtn.addEventListener("click", loadData);
+
+      els.ignoreBtn.addEventListener("click", function () {
+        let ignored = false;
+        try {
+          ignored = localStorage.getItem(IGNORE_KEY) === "1";
+          if (ignored) localStorage.removeItem(IGNORE_KEY);
+          else localStorage.setItem(IGNORE_KEY, "1");
+        } catch (_e) {}
+        syncIgnoreBtn();
+      });
+
+      document.querySelectorAll(".period-tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".period-tab").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          currentPeriodDays = Number(btn.dataset.period || 7);
+          render();
+        });
+      });
+
+      document.querySelectorAll("#page-filters .pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#page-filters .pill").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          currentPageFilter = btn.dataset.page || "all";
+          render();
+        });
+      });
+
+      // Auto-unlock if already unlocked in this tab session
+      try {
+        if (sessionStorage.getItem(SESSION_UNLOCK_KEY) === "1") {
+          unlock();
+        }
+      } catch (_e) {}
+    })();
+  </script>
+</body>
+</html>

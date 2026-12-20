@@ -4,7 +4,7 @@
   "private": true,
   "description": "BuscaSKU — Localizador inteligente de produtos e QR Code (Mobile-First)",
   "scripts": {
-    "build": "node build-data.js",
+    "build": "node scripts/build-data.js",
     "start": "python -m http.server 8080 --bind 0.0.0.0"
   }
 }

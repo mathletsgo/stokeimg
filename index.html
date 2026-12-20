@@ -30,7 +30,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=34" />
+  <link rel="stylesheet" href="style.css?v=36" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -139,6 +139,29 @@
           <span class="kebab-item-text">
             <span class="kebab-item-title">Combos Loja</span>
             <span class="kebab-item-sub">Ofertas e combos ativos</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+
+        <a
+          href="./ruptura-loja.html"
+          id="open-ruptura-link"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Abrir Reposição / Ruptura Loja"
+        >
+          <span class="kebab-item-icon is-ruptura" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <path d="M9 14l2 2 4-4"></path>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">Reposição / Ruptura</span>
+            <span class="kebab-item-sub">Conferência de ruptura na loja</span>
           </span>
           <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"></polyline>
@@ -294,6 +317,20 @@
             </div>
           </div>
 
+          <div class="filter-toggle-row">
+            <button
+              type="button"
+              id="toggle-marketplace-btn"
+              class="filter-toggle-pill is-active"
+              aria-pressed="true"
+              title="Ocultar produtos Marketplace (códigos iniciados com M, ex.: M185YV)"
+            >
+              <span class="filter-toggle-switch" aria-hidden="true"></span>
+              <span class="filter-toggle-text">Ocultar Marketplace <small>(códigos M…)</small></span>
+              <span id="toggle-marketplace-state" class="filter-toggle-state">ON</span>
+            </button>
+          </div>
+
           <div class="drawer-bottom-actions">
             <button type="button" id="reset-filters-btn" class="reset-filters-btn" hidden>
               Limpar filtros
@@ -380,7 +417,7 @@
         class="footer-version-btn"
         title="Ver histórico de atualizações e novidades da versão"
       >
-        <span id="footer-version-text" class="footer-version-label">v4.5</span>
+        <span id="footer-version-text" class="footer-version-label">v4.6</span>
       </button>
     </span>
   </footer>
@@ -639,6 +676,6 @@
   <script src="catalogo.js?v=21"></script>
   <script src="qrcode.js?v=17"></script>
   <script src="barcode.js?v=1"></script>
-  <script src="app.js?v=33"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>

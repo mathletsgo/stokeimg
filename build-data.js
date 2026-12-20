@@ -824,6 +824,7 @@ const PUBLIC_ASSETS = [
   "gerador.css",
   "gerador.js",
   "combos-natal.html",
+  "ruptura-loja.html",
   "firebase-config.js",
   "sync-firebase.js",
   "parser.js",

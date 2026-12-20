@@ -24,6 +24,7 @@
   const STORAGE_PINNED_KEY = "cent_sku_pinned_v1";
   const STORAGE_RECENT_KEY = "cent_sku_recent_v1";
   const STORAGE_GROUP_MODE_KEY = "cent_sku_group_mode_v1";
+  const STORAGE_HIDE_MARKETPLACE_KEY = "cent_sku_hide_marketplace_v1";
   const STORAGE_THEME_KEY = "cent_sku_theme_v1";
   const STORAGE_LAST_SUGGESTIONS_KEY = "cent_sku_last_suggestions_v1";
   const STORAGE_RECENT_SEARCHES_KEY = "cent_sku_recent_searches_v1";
@@ -79,6 +80,7 @@
   let displayEntries = []; // No Modo Grade: [{ variants, defaultVariant }] | Individual: [{ variants:[p], defaultVariant:p }]
   let renderedCount = 0;
   let isGroupMode = true;
+  let hideMarketplace = true;
   let pinnedSkus = [];
   let recentSkus = [];
   let recentSearches = [];
@@ -153,6 +155,8 @@
     brandFilter: document.getElementById("filter-brand"),
     sizeFilter: document.getElementById("filter-size"),
     colorFilter: document.getElementById("filter-color"),
+    toggleMarketplaceBtn: document.getElementById("toggle-marketplace-btn"),
+    toggleMarketplaceState: document.getElementById("toggle-marketplace-state"),
     resetFiltersBtn: document.getElementById("reset-filters-btn"),
     activeStatusBar: document.getElementById("active-status-bar"),
     activeFiltersSummary: document.getElementById("active-filters-summary"),
@@ -244,6 +248,23 @@
     const savedMode = readStorageJson(STORAGE_GROUP_MODE_KEY, true);
     isGroupMode = savedMode !== false;
     syncGroupModeButton();
+
+    const savedHideMkt = readStorageJson(STORAGE_HIDE_MARKETPLACE_KEY, true);
+    hideMarketplace = savedHideMkt !== false;
+    syncMarketplaceButton();
+  }
+
+  function syncMarketplaceButton() {
+    if (!els.toggleMarketplaceBtn) return;
+    els.toggleMarketplaceBtn.classList.toggle("is-active", hideMarketplace);
+    els.toggleMarketplaceBtn.setAttribute("aria-pressed", hideMarketplace ? "true" : "false");
+    if (els.toggleMarketplaceState) {
+      els.toggleMarketplaceState.textContent = hideMarketplace ? "ON" : "OFF";
+    }
+  }
+
+  function isMarketplaceSku(codigo) {
+    return /^m[0-9a-z]{4,}/i.test(String(codigo || "").trim());
   }
 
   function syncGroupModeButton() {
@@ -415,7 +436,7 @@
       for (const group of siblingsByBase8.values()) {
         if (results.length >= MAX_SUGGESTIONS) break;
         const p = group[0];
-        if (!p) continue;
+        if (!p || (hideMarketplace && p.isMarketplace)) continue;
         if (p.codigoBase8.indexOf(compactQ) === 0 || p.codigoNorm.indexOf(compactQ) === 0) {
           const codeKey = group.length > 1 ? p.codigoBase8.toUpperCase() : p.codigo;
           const normKey = codeKey.toLowerCase();
@@ -792,6 +813,7 @@
       publico: publico || "Unissex",
       ean: ean || "",
       codigoNorm,
+      isMarketplace: isMarketplaceSku(codigo),
       codigoBase8: codigoNorm.length > 8 ? codigoNorm.slice(0, 8) : codigoNorm,
       codigoBase6: codigoNorm.length >= 6 ? codigoNorm.slice(0, 6) : codigoNorm,
       _indexed: false,
@@ -859,6 +881,7 @@
 
     for (let i = 0; i < allProducts.length; i++) {
       const p = allProducts[i];
+      if (hideMarketplace && p.isMarketplace) continue;
       productBySku.set(p.codigo, p);
 
       let group8 = siblingsByBase8.get(p.codigoBase8);
@@ -1069,6 +1092,7 @@
 
     for (let i = 0; i < allProducts.length; i++) {
       const p = allProducts[i];
+      if (hideMarketplace && p.isMarketplace) continue;
       mergedBySku.set(p.codigo, {
         codigo: p.codigo,
         nomeProduto: p.nome,
@@ -1373,6 +1397,16 @@
       els.filtersDrawer.classList.toggle("is-open", isFiltersDrawerOpen);
       els.filtersDrawer.setAttribute("aria-hidden", isFiltersDrawerOpen ? "false" : "true");
     }
+    // Alternar filtro Ocultar Marketplace (códigos M...)
+    if (els.toggleMarketplaceBtn) {
+      els.toggleMarketplaceBtn.addEventListener("click", function () {
+        hideMarketplace = !hideMarketplace;
+        writeStorageJson(STORAGE_HIDE_MARKETPLACE_KEY, hideMarketplace);
+        syncMarketplaceButton();
+        executeSearch(true);
+      });
+    }
+
     if (els.toggleFiltersBtn) {
       els.toggleFiltersBtn.classList.toggle("is-expanded", isFiltersDrawerOpen);
       els.toggleFiltersBtn.setAttribute("aria-expanded", isFiltersDrawerOpen ? "true" : "false");
@@ -1477,6 +1511,7 @@
 
     for (let i = 0; i < allProducts.length; i++) {
       const p = allProducts[i];
+      if (hideMarketplace && p.isMarketplace) continue;
       const okSector = !selSector || p.setor === selSector;
       const okPub = !selPublico || p.publico === selPublico;
       const okCat = !selCategory || p.categoria === selCategory;
@@ -1533,9 +1568,12 @@
       const key = p.codigoBase8;
       let grp = groupsMap.get(key);
       if (!grp) {
-        const allSiblings = siblingsByBase8.get(key) || [p];
+        const rawSiblings = siblingsByBase8.get(key) || [p];
+        const allSiblings = hideMarketplace
+          ? rawSiblings.filter((s) => !s.isMarketplace)
+          : rawSiblings;
         grp = {
-          variants: allSiblings,
+          variants: allSiblings.length ? allSiblings : [p],
           matchedSet: new Set([p.codigo]),
           defaultVariant: p, // O de maior relevância na busca já vem selecionado!
         };
@@ -1615,9 +1653,10 @@
       return;
     }
 
-    const basePool = !hasAnyDropdown
+    const basePool = !hasAnyDropdown && !hideMarketplace
       ? allProducts
       : allProducts.filter((p) => {
+          if (hideMarketplace && p.isMarketplace) return false;
           if (selectedSector && p.setor !== selectedSector) return false;
           if (selectedPublico && p.publico !== selectedPublico) return false;
           if (selectedCategory && p.categoria !== selectedCategory) return false;
@@ -2717,6 +2756,16 @@
       });
     }
 
+    // Alternar filtro Ocultar Marketplace (códigos M...)
+    if (els.toggleMarketplaceBtn) {
+      els.toggleMarketplaceBtn.addEventListener("click", function () {
+        hideMarketplace = !hideMarketplace;
+        writeStorageJson(STORAGE_HIDE_MARKETPLACE_KEY, hideMarketplace);
+        syncMarketplaceButton();
+        executeSearch(true);
+      });
+    }
+
     if (els.toggleFiltersBtn) {
       els.toggleFiltersBtn.addEventListener("click", function () {
         setFiltersDrawerOpen(!isFiltersDrawerOpen);
@@ -3351,8 +3400,18 @@
     });
   }
 
-  const APP_VERSION = "v4.5";
+  const APP_VERSION = "v4.6";
   const APP_RELEASES = [
+    {
+      version: "v4.6",
+      date: "19/12/2026",
+      title: "Reposição / Ruptura Loja Integrado",
+      changes: [
+        { type: "new", text: "Módulo Reposição / Ruptura Loja integrado ao menu Ferramentas para conferência diária de ruptura crítica a partir de planilhas (.xlsx, .xls, .csv) com leitor de código de barras, filtros avançados e histórico local." },
+        { type: "new", text: "Filtro Ocultar Marketplace (códigos M..., ex.: M185YV) adicionado na gaveta de filtros do BuscaSKU, ativo por padrão e salvo no aparelho." },
+        { type: "improved", text: "Suporte offline completo (PWA) e navegação rápida de retorno ao BuscaSKU direto no topo da tela de Reposição." },
+      ],
+    },
     {
       version: "v4.5",
       date: "18/12/2026",

@@ -1,5 +1,5 @@
 /* BuscaSKU — Service Worker Offline-First (PWA) */
-const STATIC_CACHE = "buscasku-static-v77";
+const STATIC_CACHE = "buscasku-static-v79";
 const IMG_CACHE = "buscasku-img-v1";
 const CORE_ASSETS = [
   "./",
@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   "./gerador.css",
   "./gerador.js",
   "./combos-natal.html",
+  "./ruptura-loja.html",
   "./firebase-config.js",
   "./sync-firebase.js",
   "./parser.js",

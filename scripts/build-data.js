@@ -471,6 +471,127 @@ function parseXLSXFile(filePath) {
   return allRecords;
 }
 
+function excelSerialToIsoDate(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  const num = Number(s);
+  if (!Number.isFinite(num) || num < 30000 || num > 80000) return "";
+  const dt = new Date(Date.UTC(1899, 11, 30) + Math.round(num) * 86400000);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function parseCronogramaXLSX(filePath) {
+  const buf = fs.readFileSync(filePath);
+  const xmlMap = unzipXlsxEntries(buf);
+
+  const sharedStrings = [];
+  const sharedXml = xmlMap.get("xl/sharedStrings.xml");
+  if (sharedXml) {
+    const siRegex = /<(?:\w+:)?si\b[^>]*>([\s\S]*?)<\/(?:\w+:)?si>/g;
+    let siMatch;
+    while ((siMatch = siRegex.exec(sharedXml)) !== null) {
+      let text = "";
+      const tRegex = /<(?:\w+:)?t\b[^>]*>([\s\S]*?)<\/(?:\w+:)?t>/g;
+      let tMatch;
+      while ((tMatch = tRegex.exec(siMatch[1])) !== null) {
+        text += decodeXmlEntities(tMatch[1]);
+      }
+      sharedStrings.push(text);
+    }
+  }
+
+  const storesMap = {};
+  const sheetNames = Array.from(xmlMap.keys())
+    .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+    .sort();
+
+  for (const sheetKey of sheetNames) {
+    const sheetXml = xmlMap.get(sheetKey);
+    if (!sheetXml) continue;
+
+    const parsedGrid = [];
+    const rowRegex = /<(?:\w+:)?row\b[^>]*>([\s\S]*?)<\/(?:\w+:)?row>/g;
+    let rMatch;
+    while ((rMatch = rowRegex.exec(sheetXml)) !== null) {
+      const rowCells = [];
+      const cellRegex = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g;
+      let cMatch;
+      let nextSeqIdx = 0;
+      while ((cMatch = cellRegex.exec(rMatch[1])) !== null) {
+        const attrs = cMatch[1] || "";
+        const inner = cMatch[2] || "";
+        const refMatch = /\br="([A-Za-z]+\d+)"/.exec(attrs);
+        const targetCol = refMatch ? excelColIndex(refMatch[1]) : nextSeqIdx;
+        const typeMatch = /\bt="([^"]+)"/.exec(attrs);
+        const cellType = typeMatch ? typeMatch[1] : "";
+        let val = "";
+        if (cellType === "inlineStr") {
+          const tRegex = /<(?:\w+:)?t\b[^>]*>([\s\S]*?)<\/(?:\w+:)?t>/g;
+          let tMatch;
+          while ((tMatch = tRegex.exec(inner)) !== null) {
+            val += decodeXmlEntities(tMatch[1]);
+          }
+        } else {
+          const vMatch = /<(?:\w+:)?v\b[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/.exec(inner);
+          if (vMatch) {
+            const rawV = decodeXmlEntities(vMatch[1]);
+            val = cellType === "s" ? sharedStrings[parseInt(rawV, 10)] || "" : rawV;
+          }
+        }
+        rowCells[targetCol] = val.trim();
+        nextSeqIdx = targetCol + 1;
+      }
+      if (rowCells.length > 0) parsedGrid.push(rowCells);
+    }
+
+    if (parsedGrid.length < 2) continue;
+    const headers = Array.from(parsedGrid[0], (h) => normalizeText(h || ""));
+    const idxLoja = headers.findIndex((h) => h === "loja" || h === "filial" || h === "cod loja");
+    const idxData = headers.findIndex((h) => h === "data" || h === "dt");
+    const idxStatus = headers.findIndex((h) => h === "status");
+    const idxMacro = headers.findIndex((h) => h === "motivacao macro" || h === "tipo" || h === "atividade");
+
+    if (idxLoja < 0 || idxData < 0 || idxMacro < 0) continue;
+
+    for (let i = 1; i < parsedGrid.length; i++) {
+      const cols = parsedGrid[i];
+      const rawLoja = String(cols[idxLoja] || "").replace(/\D+/g, "");
+      if (!rawLoja) continue;
+      const lojaNum = String(parseInt(rawLoja, 10));
+      const isoDate = excelSerialToIsoDate(cols[idxData]);
+      if (!isoDate) continue;
+      const macro = String(cols[idxMacro] || "").trim();
+      if (!macro) continue;
+      const status = idxStatus >= 0 ? String(cols[idxStatus] || "").trim() : "Agendado";
+      const tipo = /^confere\b/i.test(macro) ? "c" : "i";
+
+      if (!storesMap[lojaNum]) storesMap[lojaNum] = [];
+      storesMap[lojaNum].push({ d: isoDate, t: tipo, m: macro, s: status || "Agendado" });
+    }
+  }
+
+  // Ordena por data e deduplica
+  for (const lojaNum of Object.keys(storesMap)) {
+    const seen = new Set();
+    storesMap[lojaNum] = storesMap[lojaNum]
+      .filter((ev) => {
+        const k = `${ev.d}|${ev.t}|${ev.m}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .sort((a, b) => a.d.localeCompare(b.d) || (a.t === "i" ? -1 : 1));
+  }
+
+  return storesMap;
+}
+
 const DATA_DIRS = [path.join(ROOT_DIR, "planilhas"), ROOT_DIR];
 
 function collectSpreadsheets(ext) {
@@ -489,7 +610,9 @@ function collectSpreadsheets(ext) {
 }
 
 const csvFiles = collectSpreadsheets(".csv");
-const xlsxFiles = collectSpreadsheets(".xlsx");
+const allXlsxFiles = collectSpreadsheets(".xlsx");
+const cronogramaXlsxFiles = allXlsxFiles.filter((f) => /cronograma/i.test(path.basename(f)));
+const xlsxFiles = allXlsxFiles.filter((f) => !/cronograma/i.test(path.basename(f)));
 
 const outPath = path.join(ROOT_DIR, "catalogo.js");
 
@@ -808,6 +931,47 @@ if (csvFiles.length > 0 || xlsxFiles.length > 0) {
   throw new Error("Nenhum arquivo CSV nem catalogo.js encontrado para gerar o build.");
 }
 
+// Gera cronograma-data.js higienizado (somente numero da loja, data, tipo e status — zero shopping/nomes)
+const cronogramaOutPath = path.join(ROOT_DIR, "cronograma-data.js");
+if (cronogramaXlsxFiles.length > 0) {
+  const latestCrono = cronogramaXlsxFiles[cronogramaXlsxFiles.length - 1];
+  const storesMap = parseCronogramaXLSX(latestCrono);
+  const storeCount = Object.keys(storesMap).length;
+  let eventCount = 0;
+  for (const k of Object.keys(storesMap)) eventCount += storesMap[k].length;
+
+  const baseName = path.basename(latestCrono);
+  const ymMatch = /^(\d{4})(\d{2})/.exec(baseName);
+  const MONTHS_PT = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+  ];
+  const periodLabel = ymMatch
+    ? `${MONTHS_PT[Math.max(0, Math.min(11, parseInt(ymMatch[2], 10) - 1))]} ${ymMatch[1]}`
+    : "Mês Atual";
+
+  const cronoPayload = {
+    periodLabel,
+    year: ymMatch ? parseInt(ymMatch[1], 10) : new Date().getFullYear(),
+    month: ymMatch ? parseInt(ymMatch[2], 10) : new Date().getMonth() + 1,
+    totalStores: storeCount,
+    totalEvents: eventCount,
+    stores: storesMap,
+  };
+
+  const cronoJs =
+    "/* Gerado automaticamente por scripts/build-data.js (higienizado: apenas numero da loja, data e tipo) */\n" +
+    "window.__CRONOGRAMA_INVENTARIO__ = " +
+    JSON.stringify(cronoPayload) +
+    ";\n";
+  fs.writeFileSync(cronogramaOutPath, cronoJs, "utf8");
+  console.log(
+    `cronograma-data.js atualizado (${periodLabel}: ${storeCount} lojas, ${eventCount} agendamentos) -> ${(fs.statSync(cronogramaOutPath).size / 1024).toFixed(1)} KB`
+  );
+} else if (fs.existsSync(cronogramaOutPath)) {
+  console.log("Nenhuma planilha de cronograma encontrada — reutilizando cronograma-data.js existente.");
+}
+
 // Monta a pasta publica isolada "dist/" para deploy seguro na Vercel
 // (nao publica planilhas CSV brutas nem scripts de build)
 const DIST_DIR = path.join(ROOT_DIR, "dist");
@@ -825,6 +989,8 @@ const PUBLIC_ASSETS = [
   "js/gerador.js",
   "combos-natal.html",
   "ruptura-loja.html",
+  "cronograma.html",
+  "cronograma-data.js",
   "js/firebase-config.js",
   "js/sync-firebase.js",
   "js/analytics.js",

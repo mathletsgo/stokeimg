@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d90429" />
+  <title>Cronograma de Inventário Lojas · BuscaSKU</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=12" />
+  <link rel="apple-touch-icon" href="logo.svg?v=12" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("cent_sku_theme_v1");
+        if (t === "dark" || (!t && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (_e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --brand: #d90429;
+      --brand-soft: rgba(217, 4, 41, 0.1);
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --brand: #ff2a4b;
+      --brand-soft: rgba(255, 42, 75, 0.16);
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+    }
+    .topbar-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .back-link svg { width: 15px; height: 15px; }
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .change-store-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 18px 14px 32px;
+    }
+
+    /* Store Gate */
+    .gate-wrap {
+      min-height: calc(100dvh - 110px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .gate-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      display: grid;
+      place-items: center;
+    }
+    .gate-period {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      margin-bottom: 10px;
+    }
+    .gate-title {
+      font-size: 21px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .gate-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .store-input {
+      width: 100%;
+      height: 54px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-align: center;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .store-input:focus {
+      border-color: var(--brand);
+    }
+    .primary-btn {
+      width: 100%;
+      height: 48px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .primary-btn:hover { filter: brightness(1.06); }
+    .gate-error {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brand);
+      min-height: 20px;
+    }
+    .gate-hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Schedule View */
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .store-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .store-num-pill {
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .period-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .kpi-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .kpi-val.is-inv { color: var(--brand); }
+    .kpi-val.is-conf { color: var(--blue); }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Calendar Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.is-inv { background: var(--brand); }
+    .dot.is-conf { background: var(--blue); }
+    .dot.is-recesso { background: var(--amber); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .cal-dow {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+    .cal-day {
+      aspect-ratio: 1 / 0.92;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      position: relative;
+    }
+    .cal-day.is-empty {
+      background: transparent;
+    }
+    .cal-day.is-recesso {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .cal-day.has-conf {
+      background: var(--blue-soft);
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--blue);
+      cursor: pointer;
+    }
+    .cal-day.has-inv {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .cal-day.is-today {
+      outline: 2px solid var(--text);
+      outline-offset: -2px;
+    }
+    .cal-dots {
+      display: flex;
+      gap: 3px;
+    }
+    .cal-mini-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Filter Tabs & Event List */
+    .filter-tabs {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .ftab {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .ftab.is-active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .events-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .event-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .event-item.is-inv {
+      border-left: 4px solid var(--brand);
+    }
+    .event-item.is-conf {
+      border-left: 4px solid var(--blue);
+    }
+    .event-item.is-highlight {
+      border-color: var(--brand);
+      transform: scale(1.01);
+    }
+    .event-date-box {
+      width: 54px;
+      flex-shrink: 0;
+      text-align: center;
+      padding: 7px 4px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .event-day-num {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.05;
+    }
+    .event-month {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .event-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .event-top-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .type-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .type-pill.is-inv { background: var(--brand-soft); color: var(--brand); }
+    .type-pill.is-conf { background: var(--blue-soft); color: var(--blue); }
+    .when-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .when-pill.is-today { background: var(--green-soft); border-color: transparent; color: var(--green); }
+    .event-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .event-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Info Box */
+    .info-block {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .notice-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(217, 119, 6, 0.28);
+      color: var(--text);
+    }
+    .notice-box strong { color: var(--amber); }
+    .sn-path {
+      display: block;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .benefits-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    @media (max-width: 560px) {
+      .kpi-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./index.html" class="back-link" title="Voltar para o BuscaSKU">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>BuscaSKU</span>
+      </a>
+      <span class="topbar-title">Cronograma de Inventário</span>
+      <button type="button" id="change-store-btn" class="change-store-btn" hidden>Trocar loja</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Etapa 1: Perguntar apenas o número da loja -->
+    <section id="store-gate" class="gate-wrap">
+      <form id="store-form" class="gate-card" autocomplete="off">
+        <div class="gate-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <span id="gate-period-badge" class="gate-period">Dezembro 2026</span>
+        <h1 class="gate-title">De qual loja você é?</h1>
+        <p class="gate-sub">Digite apenas o <strong>número da loja</strong> para ver as datas de Inventário e Confere do mês.</p>
+        <input
+          id="store-input"
+          class="store-input"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="5"
+          placeholder="Ex.: 99"
+          aria-label="Número da loja"
+          autofocus
+        />
+        <button type="submit" class="primary-btn">Ver Cronograma</button>
+        <div id="gate-error" class="gate-error"></div>
+        <p class="gate-hint">Por sigilo, exibimos somente o número da loja e as datas agendadas.</p>
+      </form>
+    </section>
+
+    <!-- Etapa 2: Cronograma da loja escolhida -->
+    <section id="schedule-view" hidden>
+      <div class="hero-card">
+        <div class="hero-top">
+          <div class="store-badge">
+            <span id="store-num-pill" class="store-num-pill">Loja 99</span>
+          </div>
+          <span id="period-pill" class="period-pill">Dezembro 2026</span>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-box">
+            <div class="kpi-lbl">Inventário</div>
+            <div id="kpi-inv-count" class="kpi-val is-inv">—</div>
+            <div id="kpi-inv-date" class="kpi-sub">—</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">Conferes RFID</div>
+            <div id="kpi-conf-count" class="kpi-val is-conf">—</div>
+            <div id="kpi-conf-sub" class="kpi-sub">no mês</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl">Próxima Data</div>
+            <div id="kpi-next" class="kpi-val">—</div>
+            <div id="kpi-next-sub" class="kpi-sub">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calendário visual do mês -->
+      <div class="card">
+        <div class="card-head">
+          <h2 id="cal-title" class="card-title">Calendário — Dezembro 2026</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="dot is-inv"></span>Inventário</span>
+            <span class="legend-item"><span class="dot is-conf"></span>Confere</span>
+            <span class="legend-item"><span class="dot is-recesso"></span>Recesso (12–31/12)</span>
+          </div>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+      </div>
+
+      <!-- Lista cronológica de datas -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Datas Agendadas</h2>
+          <div id="filter-tabs" class="filter-tabs">
+            <button type="button" class="ftab is-active" data-filter="all">Todos</button>
+            <button type="button" class="ftab" data-filter="i">Inventário</button>
+            <button type="button" class="ftab" data-filter="c">Conferes</button>
+          </div>
+        </div>
+        <div id="events-list" class="events-list"></div>
+      </div>
+
+      <!-- Pontos Importantes do Comunicado -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Pontos Importantes</h2>
+        </div>
+        <div class="info-block">
+          <div class="notice-box">
+            <strong>Natal e Ano Novo:</strong> devido aos eventos de fim de ano, não há inventários e conferes entre <strong>12/12 e 31/12</strong> (salvo exceções na semana de 14/12; o ideal é concluir até <strong>11/12</strong>).
+          </div>
+          <div>
+            <strong>Alteração de data de inventário:</strong> as trocas de data devem ser solicitadas via chamado no <strong>Service Now</strong> pelo caminho:
+            <span class="sn-path">Controladoria › Prevenção de Perdas › Gestão de Inventários Lojas › Alterar data do inventário</span>
+          </div>
+          <div>
+            <strong>Por que manter a rotina RFID:</strong>
+            <ul class="benefits-list">
+              <li>Alavancar as vendas de OMS e evitar rupturas de OMS;</li>
+              <li>Garantir a acuracidade do estoque;</li>
+              <li>Identificar perdas e criar planos de ação até o próximo inventário.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="cronograma-data.js?v=1"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_STORE_KEY = "buscasku_cronograma_loja_v1";
+      const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+      const MONTHS_SHORT = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+      const DOW_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+      const data = window.__CRONOGRAMA_INVENTARIO__ || { periodLabel: "Dezembro 2026", year: 2026, month: 12, stores: {} };
+      let activeStore = "";
+      let activeFilter = "all";
+
+      const els = {
+        gate: document.getElementById("store-gate"),
+        form: document.getElementById("store-form"),
+        input: document.getElementById("store-input"),
+        error: document.getElementById("gate-error"),
+        gatePeriod: document.getElementById("gate-period-badge"),
+        view: document.getElementById("schedule-view"),
+        changeBtn: document.getElementById("change-store-btn"),
+        storePill: document.getElementById("store-num-pill"),
+        periodPill: document.getElementById("period-pill"),
+        kpiInvCount: document.getElementById("kpi-inv-count"),
+        kpiInvDate: document.getElementById("kpi-inv-date"),
+        kpiConfCount: document.getElementById("kpi-conf-count"),
+        kpiConfSub: document.getElementById("kpi-conf-sub"),
+        kpiNext: document.getElementById("kpi-next"),
+        kpiNextSub: document.getElementById("kpi-next-sub"),
+        calTitle: document.getElementById("cal-title"),
+        calGrid: document.getElementById("cal-grid"),
+        eventsList: document.getElementById("events-list"),
+      };
+
+      if (els.gatePeriod) els.gatePeriod.textContent = data.periodLabel;
+      if (els.periodPill) els.periodPill.textContent = data.periodLabel;
+      if (els.calTitle) els.calTitle.textContent = "Calendário — " + data.periodLabel;
+
+      function normalizeStoreNum(raw) {
+        const digits = String(raw || "").replace(/\D+/g, "");
+        if (!digits) return "";
+        return String(parseInt(digits, 10));
+      }
+
+      function formatIsoBr(iso) {
+        const p = String(iso || "").split("-");
+        return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso;
+      }
+
+      function parseIsoLocal(iso) {
+        const p = iso.split("-").map(Number);
+        return new Date(p[0], p[1] - 1, p[2]);
+      }
+
+      function getTodayIso() {
+        const now = new Date();
+        return (
+          now.getFullYear() +
+          "-" +
+          String(now.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(now.getDate()).padStart(2, "0")
+        );
+      }
+
+      function cleanMacroLabel(raw) {
+        const s = String(raw || "").trim();
+        const bracket = /\[([^\]]+)\]/.exec(s);
+        if (/^confere\b/i.test(s) && bracket) {
+          return "Confere RFID — " + bracket[1];
+        }
+        return s;
+      }
+
+      function relativeTag(iso, todayIso) {
+        if (iso === todayIso) return { text: "Hoje", isToday: true };
+        const diffDays = Math.round((parseIsoLocal(iso) - parseIsoLocal(todayIso)) / 86400000);
+        if (diffDays === 1) return { text: "Amanhã", isToday: false };
+        if (diffDays > 1) return { text: "Em " + diffDays + " dias", isToday: false };
+        return { text: "Realizado", isToday: false };
+      }
+
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showGate() {
+        els.view.hidden = true;
+        els.changeBtn.hidden = true;
+        els.gate.hidden = false;
+        els.error.textContent = "";
+        els.input.value = activeStore || "";
+        setTimeout(function () { els.input.focus(); els.input.select(); }, 30);
+      }
+
+      function renderCalendar(events) {
+        const year = data.year || 2026;
+        const month = data.month || 12;
+        const todayIso = getTodayIso();
+
+        const byDate = new Map();
+        events.forEach(function (ev) {
+          if (!byDate.has(ev.d)) byDate.set(ev.d, []);
+          byDate.get(ev.d).push(ev);
+        });
+
+        const firstDay = new Date(year, month - 1, 1).getDay();
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        let html = DOW_SHORT.map(function (d) { return '<div class="cal-dow">' + d + '</div>'; }).join("");
+        for (let i = 0; i < firstDay; i++) {
+          html += '<div class="cal-day is-empty"></div>';
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+          const dayEvents = byDate.get(iso) || [];
+          const hasInv = dayEvents.some(function (e) { return e.t === "i"; });
+          const hasConf = dayEvents.some(function (e) { return e.t === "c"; });
+          const isRecesso = month === 12 && day >= 12 && day <= 31 && !hasInv && !hasConf;
+
+          const classes = ["cal-day"];
+          if (hasInv) classes.push("has-inv");
+          else if (hasConf) classes.push("has-conf");
+          else if (isRecesso) classes.push("is-recesso");
+          if (iso === todayIso) classes.push("is-today");
+
+          const dots = dayEvents.length
+            ? '<span class="cal-dots">' + dayEvents.slice(0, 3).map(function () { return '<span class="cal-mini-dot"></span>'; }).join("") + '</span>'
+            : "";
+
+          const attr = dayEvents.length ? ' data-cal-date="' + iso + '"' : "";
+          html += '<div class="' + classes.join(" ") + '"' + attr + '><span>' + day + '</span>' + dots + '</div>';
+        }
+
+        els.calGrid.innerHTML = html;
+
+        els.calGrid.querySelectorAll("[data-cal-date]").forEach(function (cell) {
+          cell.addEventListener("click", function () {
+            const iso = cell.getAttribute("data-cal-date");
+            const target = els.eventsList.querySelector('[data-ev-date="' + iso + '"]');
+            if (target) {
+              target.scrollIntoView({ behavior: "smooth", block: "center" });
+              target.classList.add("is-highlight");
+              setTimeout(function () { target.classList.remove("is-highlight"); }, 1200);
+            }
+          });
+        });
+      }
+
+      function renderEventsList(events) {
+        const todayIso = getTodayIso();
+        const filtered = activeFilter === "all"
+          ? events
+          : events.filter(function (e) { return e.t === activeFilter; });
+
+        if (!filtered.length) {
+          els.eventsList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">Nenhum agendamento neste filtro.</div>';
+          return;
+        }
+
+        els.eventsList.innerHTML = filtered.map(function (ev) {
+          const dt = parseIsoLocal(ev.d);
+          const dayNum = String(dt.getDate()).padStart(2, "0");
+          const mon = MONTHS_SHORT[dt.getMonth()] || "";
+          const dow = WEEKDAYS[dt.getDay()] || "";
+          const rel = relativeTag(ev.d, todayIso);
+          const isInv = ev.t === "i";
+
+          return (
+            '<div class="event-item ' + (isInv ? "is-inv" : "is-conf") + '" data-ev-date="' + ev.d + '">' +
+              '<div class="event-date-box">' +
+                '<div class="event-day-num">' + dayNum + '</div>' +
+                '<div class="event-month">' + mon + '</div>' +
+              '</div>' +
+              '<div class="event-body">' +
+                '<div class="event-top-tags">' +
+                  '<span class="type-pill ' + (isInv ? "is-inv" : "is-conf") + '">' + (isInv ? "Inventário" : "Confere RFID") + '</span>' +
+                  '<span class="when-pill' + (rel.isToday ? " is-today" : "") + '">' + escapeHtml(rel.text) + '</span>' +
+                '</div>' +
+                '<div class="event-title">' + escapeHtml(cleanMacroLabel(ev.m)) + '</div>' +
+                '<div class="event-sub">' + escapeHtml(dow + " · " + formatIsoBr(ev.d) + " · " + ev.s) + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function openStore(lojaNum) {
+        const events = data.stores[lojaNum];
+        if (!events || !events.length) {
+          els.error.textContent = "Loja " + lojaNum + " não encontrada no cronograma de " + data.periodLabel + ".";
+          return false;
+        }
+
+        activeStore = lojaNum;
+        try { localStorage.setItem(STORAGE_STORE_KEY, lojaNum); } catch (_e) {}
+
+        els.gate.hidden = true;
+        els.view.hidden = false;
+        els.changeBtn.hidden = false;
+        els.storePill.textContent = "Loja " + lojaNum;
+
+        const invs = events.filter(function (e) { return e.t === "i"; });
+        const confs = events.filter(function (e) { return e.t === "c"; });
+        const todayIso = getTodayIso();
+        const upcoming = events.find(function (e) { return e.d >= todayIso; });
+
+        els.kpiInvCount.textContent = String(invs.length);
+        els.kpiInvDate.textContent = invs.length
+          ? invs.map(function (e) { return formatIsoBr(e.d).slice(0, 5); }).join(", ")
+          : "Sem inventário no mês";
+
+        els.kpiConfCount.textContent = String(confs.length);
+        els.kpiConfSub.textContent = confs.length === 1 ? "confere agendado" : "conferes agendados";
+
+        if (upcoming) {
+          els.kpiNext.textContent = formatIsoBr(upcoming.d).slice(0, 5);
+          els.kpiNextSub.textContent = upcoming.t === "i" ? "Inventário" : "Confere RFID";
+        } else {
+          els.kpiNext.textContent = "Concluído";
+          els.kpiNextSub.textContent = "Todas as datas já passaram";
+        }
+
+        renderCalendar(events);
+        renderEventsList(events);
+        return true;
+      }
+
+      // Apenas dígitos no input
+      els.input.addEventListener("input", function () {
+        const clean = els.input.value.replace(/\D+/g, "");
+        if (els.input.value !== clean) els.input.value = clean;
+        els.error.textContent = "";
+      });
+
+      els.form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        const num = normalizeStoreNum(els.input.value);
+        if (!num) {
+          els.error.textContent = "Digite o número da loja (somente números).";
+          els.input.focus();
+          return;
+        }
+        openStore(num);
+      });
+
+      els.changeBtn.addEventListener("click", showGate);
+
+      document.querySelectorAll("#filter-tabs .ftab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#filter-tabs .ftab").forEach(function (b) { b.classList.remove("is-active"); });
+          btn.classList.add("is-active");
+          activeFilter = btn.dataset.filter || "all";
+          if (activeStore && data.stores[activeStore]) {
+            renderEventsList(data.stores[activeStore]);
+          }
+        });
+      });
+
+      // Sempre pergunta a loja ao abrir? Se quiser abrir direto ou perguntar:
+      // Mostramos a pergunta com a última loja já preenchida para 1 clique rápido!
+      try {
+        const saved = localStorage.getItem(STORAGE_STORE_KEY);
+        if (saved && data.stores[saved]) {
+          els.input.value = saved;
+        }
+      } catch (_e) {}
+    })();
+  </script>
+  <script src="js/firebase-config.js?v=2" defer></script>
+  <script src="js/analytics.js?v=3" defer></script>
+</body>
+</html>

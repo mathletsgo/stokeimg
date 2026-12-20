@@ -67,6 +67,7 @@
       if (path.includes("gerador")) return "gerador";
       if (path.includes("combos-natal")) return "combos";
       if (path.includes("ruptura-loja")) return "ruptura";
+      if (path.includes("cronograma")) return "cronograma";
       return "catalogo";
     } catch (_e) {
       return "catalogo";

@@ -317,6 +317,72 @@ html[data-theme="dark"] .kebab-menu-item:hover {
   color: #d97706;
 }
 
+.kebab-item-icon.is-crono {
+  background: rgba(13, 148, 136, 0.12);
+  color: #0d9488;
+}
+
+.kebab-item-icon.is-vm {
+  background: rgba(219, 39, 119, 0.12);
+  color: #db2777;
+}
+
+.kebab-item-icon.is-drive {
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+}
+
+.kebab-menu-view {
+  display: flex;
+  flex-direction: column;
+}
+
+.kebab-menu-view[hidden] {
+  display: none;
+}
+
+.kebab-subview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.kebab-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.kebab-back-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.kebab-back-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.kebab-subview-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
 .kebab-item-icon.is-cfg {
   background: rgba(100, 116, 139, 0.12);
   color: #475569;
@@ -340,6 +406,25 @@ html[data-theme="dark"] .kebab-item-icon.is-combos {
 html[data-theme="dark"] .kebab-item-icon.is-ruptura {
   background: rgba(251, 191, 36, 0.15);
   color: #fbbf24;
+}
+
+html[data-theme="dark"] .kebab-item-icon.is-crono {
+  background: rgba(45, 212, 191, 0.15);
+  color: #2dd4bf;
+}
+
+html[data-theme="dark"] .kebab-item-icon.is-vm {
+  background: rgba(244, 114, 182, 0.16);
+  color: #f472b6;
+}
+
+html[data-theme="dark"] .kebab-item-icon.is-drive {
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .kebab-back-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 html[data-theme="dark"] .kebab-item-icon.is-cfg {

@@ -30,7 +30,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=37" />
+  <link rel="stylesheet" href="css/style.css?v=43" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -70,7 +70,8 @@
 
       <!-- Kebab Menu Dropdown -->
       <div id="header-kebab-menu" class="kebab-menu-dropdown" role="menu" aria-label="Menu de opções" hidden>
-        <div class="kebab-section-label">Ferramentas</div>
+        <div id="kebab-view-main" class="kebab-menu-view">
+          <div class="kebab-section-label">Ferramentas</div>
 
         <a
           href="./separacao.html"
@@ -168,6 +169,54 @@
           </svg>
         </a>
 
+        <a
+          href="./cronograma.html"
+          id="open-cronograma-link"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Abrir Cronograma de Inventário Lojas"
+        >
+          <span class="kebab-item-icon is-crono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">Cronograma de Inventário</span>
+            <span class="kebab-item-sub">Inventários e conferes por loja</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+
+        <button
+          type="button"
+          id="open-vm-view-btn"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Abrir Exposições VM"
+        >
+          <span class="kebab-item-icon is-vm" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">Exposições VM</span>
+            <span class="kebab-item-sub">Perfil da Lívia e Estratégia</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
         <div class="kebab-menu-divider" role="separator"></div>
 
         <button
@@ -191,6 +240,66 @@
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </button>
+        </div>
+
+        <!-- Tela interna: Exposições VM -->
+        <div id="kebab-view-vm" class="kebab-menu-view" hidden>
+          <div class="kebab-subview-header">
+            <button type="button" id="kebab-vm-back-btn" class="kebab-back-btn" title="Voltar ao menu Ferramentas">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Voltar</span>
+            </button>
+            <span class="kebab-subview-title">Exposições VM</span>
+          </div>
+
+          <a
+            href="https://www.instagram.com/liviavisualmerchan?bqrl=MWR2aWJ4ZTc5d3ZpNw=="
+            class="kebab-menu-item"
+            role="menuitem"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Abrir Instagram da Lívia (@liviavisualmerchan)"
+          >
+            <span class="kebab-item-icon is-vm" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+            </span>
+            <span class="kebab-item-text">
+              <span class="kebab-item-title">Perfil da Lívia</span>
+              <span class="kebab-item-sub">Instagram · @liviavisualmerchan</span>
+            </span>
+            <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </a>
+
+          <a
+            href="https://drive.google.com/drive/folders/1kXQK4WF-HRFfazA6dB6lWhfQzimD6Xf5"
+            class="kebab-menu-item"
+            role="menuitem"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Abrir pasta de Estratégia de exposição no Google Drive"
+          >
+            <span class="kebab-item-icon is-drive" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </span>
+            <span class="kebab-item-text">
+              <span class="kebab-item-title">Estratégia de exposição</span>
+              <span class="kebab-item-sub">Google Drive · Guias VM</span>
+            </span>
+            <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </a>
+        </div>
       </div>
 
       <!-- Barra de pesquisa + Botão de Seta para descer/recolher os filtros -->
@@ -417,7 +526,7 @@
         class="footer-version-btn"
         title="Ver histórico de atualizações e novidades da versão"
       >
-        <span id="footer-version-text" class="footer-version-label">v4.6</span>
+        <span id="footer-version-text" class="footer-version-label">v4.7</span>
       </button>
     </span>
   </footer>
@@ -679,7 +788,7 @@
           </span>
           <div>
             <h3 id="changelog-modal-title" class="settings-modal-title">Atualizações do BuscaSKU</h3>
-            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.6</span>
+            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.7</span>
           </div>
         </div>
         <button type="button" id="changelog-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar notas da versão">&times;</button>
@@ -696,8 +805,8 @@
   <script src="catalogo.js?v=21"></script>
   <script src="js/qrcode.js?v=17"></script>
   <script src="js/barcode.js?v=1"></script>
-  <script src="js/app.js?v=36"></script>
+  <script src="js/app.js?v=39"></script>
   <script src="js/firebase-config.js?v=2" defer></script>
-  <script src="js/analytics.js?v=2" defer></script>
+  <script src="js/analytics.js?v=3" defer></script>
 </body>
 </html>

@@ -3324,11 +3324,21 @@
   function setupHeaderKebabMenu() {
     const btn = document.getElementById("header-kebab-btn");
     const menu = document.getElementById("header-kebab-menu");
+    const mainView = document.getElementById("kebab-view-main");
+    const vmView = document.getElementById("kebab-view-vm");
     if (!btn || !menu) return;
+
+    function showView(viewName) {
+      if (!mainView || !vmView) return;
+      const isVm = viewName === "vm";
+      mainView.hidden = isVm;
+      vmView.hidden = !isVm;
+    }
 
     function setOpen(open) {
       menu.hidden = !open;
       btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (!open) showView("main");
     }
 
     btn.addEventListener("click", function (ev) {
@@ -3338,7 +3348,18 @@
 
     menu.addEventListener("click", function (ev) {
       const target = ev.target.closest("button, a");
-      if (target && target.id !== "toggle-group-mode-btn") {
+      if (!target) return;
+      if (target.id === "open-vm-view-btn") {
+        ev.stopPropagation();
+        showView("vm");
+        return;
+      }
+      if (target.id === "kebab-vm-back-btn") {
+        ev.stopPropagation();
+        showView("main");
+        return;
+      }
+      if (target.id !== "toggle-group-mode-btn") {
         setOpen(false);
       }
     });
@@ -3400,8 +3421,17 @@
     });
   }
 
-  const APP_VERSION = "v4.6";
+  const APP_VERSION = "v4.7";
   const APP_RELEASES = [
+    {
+      version: "v4.7",
+      date: "20/12/2026",
+      title: "Cronograma de Inventário Lojas & Exposições VM",
+      changes: [
+        { type: "new", text: "Nova ferramenta Cronograma de Inventário Lojas: informe apenas o número da loja para consultar o calendário do mês, datas de Inventário Geral/Manual, Conferes RFID e orientações oficiais." },
+        { type: "new", text: "Menu Exposições VM com navegação dedicada para Perfil da Lívia (Instagram) e Estratégia de exposição (Google Drive)." },
+      ],
+    },
     {
       version: "v4.6",
       date: "19/12/2026",

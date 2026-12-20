@@ -26,6 +26,8 @@
   const STORAGE_GROUP_MODE_KEY = "cent_sku_group_mode_v1";
   const STORAGE_HIDE_MARKETPLACE_KEY = "cent_sku_hide_marketplace_v1";
   const STORAGE_THEME_KEY = "cent_sku_theme_v1";
+  const STORAGE_DENSITY_KEY = "cent_sku_density_v1";
+  const STORAGE_MOTION_KEY = "cent_sku_motion_v1";
   const STORAGE_LAST_SUGGESTIONS_KEY = "cent_sku_last_suggestions_v1";
   const STORAGE_RECENT_SEARCHES_KEY = "cent_sku_recent_searches_v1";
   const MAX_RECENT_ITEMS = 4;
@@ -81,6 +83,8 @@
   let renderedCount = 0;
   let isGroupMode = true;
   let hideMarketplace = true;
+  let cardDensity = "default";
+  let motionMode = "smooth";
   let pinnedSkus = [];
   let recentSkus = [];
   let recentSearches = [];
@@ -134,6 +138,8 @@
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     metaThemeColor: document.getElementById("meta-theme-color"),
     toggleGroupModeBtn: document.getElementById("toggle-group-mode-btn"),
+    toggleDensityBtn: document.getElementById("toggle-density-btn"),
+    toggleMotionBtn: document.getElementById("toggle-motion-btn"),
     searchForm: document.getElementById("search-form"),
     searchInput: document.getElementById("search-input"),
     searchGhostTyped: document.getElementById("search-ghost-typed"),
@@ -252,6 +258,58 @@
     const savedHideMkt = readStorageJson(STORAGE_HIDE_MARKETPLACE_KEY, true);
     hideMarketplace = savedHideMkt !== false;
     syncMarketplaceButton();
+
+    try {
+      const savedDensity = window.localStorage ? window.localStorage.getItem(STORAGE_DENSITY_KEY) : null;
+      cardDensity = savedDensity === "compact" ? "compact" : "default";
+    } catch (_e) {
+      cardDensity = "default";
+    }
+    applyCardDensity();
+
+    try {
+      const savedMotion = window.localStorage ? window.localStorage.getItem(STORAGE_MOTION_KEY) : null;
+      motionMode = savedMotion === "reduced" ? "reduced" : "smooth";
+    } catch (_e) {
+      motionMode = "smooth";
+    }
+    applyMotionMode();
+  }
+
+  function applyCardDensity() {
+    const isCompact = cardDensity === "compact";
+    if (isCompact) {
+      document.documentElement.setAttribute("data-density", "compact");
+    } else {
+      document.documentElement.removeAttribute("data-density");
+    }
+    syncDensityButton();
+  }
+
+  function syncDensityButton() {
+    if (!els.toggleDensityBtn) return;
+    const isCompact = cardDensity === "compact";
+    els.toggleDensityBtn.classList.toggle("is-active", isCompact);
+    els.toggleDensityBtn.setAttribute("aria-pressed", isCompact ? "true" : "false");
+    els.toggleDensityBtn.textContent = isCompact ? "Compacto" : "Padrão";
+  }
+
+  function applyMotionMode() {
+    const isReduced = motionMode === "reduced";
+    if (isReduced) {
+      document.documentElement.setAttribute("data-motion", "reduced");
+    } else {
+      document.documentElement.removeAttribute("data-motion");
+    }
+    syncMotionButton();
+  }
+
+  function syncMotionButton() {
+    if (!els.toggleMotionBtn) return;
+    const isReduced = motionMode === "reduced";
+    els.toggleMotionBtn.classList.toggle("is-active", isReduced);
+    els.toggleMotionBtn.setAttribute("aria-pressed", isReduced ? "true" : "false");
+    els.toggleMotionBtn.textContent = isReduced ? "Turbo" : "Suave";
   }
 
   function syncMarketplaceButton() {
@@ -2677,8 +2735,8 @@
 
     for (let i = renderedCount; i < limit; i++) {
       const card = createProductCard(displayEntries[i], i < 4);
-      const batchOffset = i - renderedCount;
-      card.style.setProperty("--stagger-delay", Math.min(batchOffset, 10) * 38 + "ms");
+      const batchIndex = i - renderedCount;
+      card.style.setProperty("--card-i", String(Math.min(batchIndex, 8)));
       fragment.appendChild(card);
     }
 
@@ -2737,12 +2795,34 @@
           document.documentElement.removeAttribute("data-theme");
         }
         if (els.metaThemeColor) {
-          els.metaThemeColor.setAttribute("content", nextTheme === "dark" ? "#0f172a" : "#d90429");
+          els.metaThemeColor.setAttribute("content", nextTheme === "dark" ? "#0a0b0e" : "#e11d3f");
         }
         try {
           if (window.localStorage) window.localStorage.setItem(STORAGE_THEME_KEY, nextTheme);
         } catch (_e) {}
         syncThemeButtonLabel();
+      });
+    }
+
+    // Alternar Densidade dos Cards (Padrão / Compacto)
+    if (els.toggleDensityBtn) {
+      els.toggleDensityBtn.addEventListener("click", function () {
+        cardDensity = cardDensity === "compact" ? "default" : "compact";
+        try {
+          if (window.localStorage) window.localStorage.setItem(STORAGE_DENSITY_KEY, cardDensity);
+        } catch (_e) {}
+        applyCardDensity();
+      });
+    }
+
+    // Alternar Efeitos Visuais (Suave / Turbo)
+    if (els.toggleMotionBtn) {
+      els.toggleMotionBtn.addEventListener("click", function () {
+        motionMode = motionMode === "reduced" ? "smooth" : "reduced";
+        try {
+          if (window.localStorage) window.localStorage.setItem(STORAGE_MOTION_KEY, motionMode);
+        } catch (_e) {}
+        applyMotionMode();
       });
     }
 
@@ -3328,17 +3408,24 @@
     const vmView = document.getElementById("kebab-view-vm");
     if (!btn || !menu) return;
 
-    function showView(viewName) {
+    function showView(viewName, animate) {
       if (!mainView || !vmView) return;
       const isVm = viewName === "vm";
+      const activeView = isVm ? vmView : mainView;
+      mainView.classList.remove("is-entering");
+      vmView.classList.remove("is-entering");
       mainView.hidden = isVm;
       vmView.hidden = !isVm;
+      if (animate) {
+        void activeView.offsetWidth;
+        activeView.classList.add("is-entering");
+      }
     }
 
     function setOpen(open) {
       menu.hidden = !open;
       btn.setAttribute("aria-expanded", open ? "true" : "false");
-      if (!open) showView("main");
+      if (!open) showView("main", false);
     }
 
     btn.addEventListener("click", function (ev) {
@@ -3351,12 +3438,12 @@
       if (!target) return;
       if (target.id === "open-vm-view-btn") {
         ev.stopPropagation();
-        showView("vm");
+        showView("vm", true);
         return;
       }
       if (target.id === "kebab-vm-back-btn") {
         ev.stopPropagation();
-        showView("main");
+        showView("main", true);
         return;
       }
       if (target.id !== "toggle-group-mode-btn") {
@@ -3400,9 +3487,14 @@
 
     function openSettings() {
       syncSettingsSkuTotal();
+      syncDensityButton();
+      syncMotionButton();
       modal.hidden = false;
       document.body.classList.add("modal-open");
     }
+
+    syncDensityButton();
+    syncMotionButton();
 
     function closeSettings() {
       if (modal.hidden) return;
@@ -3421,8 +3513,18 @@
     });
   }
 
-  const APP_VERSION = "v4.7";
+  const APP_VERSION = "v4.8";
   const APP_RELEASES = [
+    {
+      version: "v4.8",
+      date: "20/12/2026",
+      title: "Visual Premium, Menu Repaginado & Alto FPS",
+      changes: [
+        { type: "improved", text: "Nova identidade visual com paleta viva e tema grafite profundo, elevando contraste, leitura e acabamento geral da interface." },
+        { type: "improved", text: "Menu Ferramentas repaginado com ícones em gradiente, transição suave entre telas e micro-interações otimizadas em 60fps." },
+        { type: "new", text: "Novos controles nas Configurações: Densidade dos Cards (Padrão / Compacto) e Efeitos Visuais com Modo Turbo para máximo desempenho, salvos automaticamente no aparelho." },
+      ],
+    },
     {
       version: "v4.7",
       date: "20/12/2026",
@@ -3593,8 +3695,13 @@
         sparks.push(s);
       }
 
+      function isReducedMotion() {
+        return document.documentElement.getAttribute("data-motion") === "reduced";
+      }
+
       function drawFireFrame() {
-        if (!isVisible) {
+        if (!isVisible || isReducedMotion()) {
+          ctx.clearRect(0, 0, W, H);
           rafId = null;
           return;
         }
@@ -3662,14 +3769,28 @@
         const io = new IntersectionObserver(
           function (entries) {
             isVisible = Boolean(entries[0] && entries[0].isIntersecting);
-            if (isVisible && !rafId) rafId = requestAnimationFrame(drawFireFrame);
+            if (isVisible && !rafId && !isReducedMotion()) rafId = requestAnimationFrame(drawFireFrame);
           },
           { threshold: 0.05 }
         );
         io.observe(fireCanvas);
       } else {
         isVisible = true;
-        rafId = requestAnimationFrame(drawFireFrame);
+        if (!isReducedMotion()) rafId = requestAnimationFrame(drawFireFrame);
+      }
+
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(function () {
+          if (isReducedMotion()) {
+            if (rafId) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            ctx.clearRect(0, 0, W, H);
+          } else if (isVisible && !rafId) {
+            rafId = requestAnimationFrame(drawFireFrame);
+          }
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
       }
     }
   }

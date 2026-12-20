@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="theme-color" id="meta-theme-color" content="#0f172a" />
+  <meta name="theme-color" id="meta-theme-color" content="#0a0b0e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="logo.svg?v=12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <title>BuscaSKU — Localizador Inteligente de Produtos</title>
   <script>
     (function () {
@@ -22,15 +22,21 @@
         var meta = document.getElementById("meta-theme-color");
         if (saved === "light") {
           document.documentElement.removeAttribute("data-theme");
-          if (meta) meta.setAttribute("content", "#d90429");
+          if (meta) meta.setAttribute("content", "#e11d3f");
         } else {
           document.documentElement.setAttribute("data-theme", "dark");
-          if (meta) meta.setAttribute("content", "#0f172a");
+          if (meta) meta.setAttribute("content", "#0a0b0e");
+        }
+        if (localStorage.getItem("cent_sku_density_v1") === "compact") {
+          document.documentElement.setAttribute("data-density", "compact");
+        }
+        if (localStorage.getItem("cent_sku_motion_v1") === "reduced") {
+          document.documentElement.setAttribute("data-motion", "reduced");
         }
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=43" />
+  <link rel="stylesheet" href="css/style.css?v=44" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -526,7 +532,7 @@
         class="footer-version-btn"
         title="Ver histórico de atualizações e novidades da versão"
       >
-        <span id="footer-version-text" class="footer-version-label">v4.7</span>
+        <span id="footer-version-text" class="footer-version-label">v4.8</span>
       </button>
     </span>
   </footer>
@@ -712,6 +718,38 @@
 
         <div class="settings-row">
           <div class="settings-row-info">
+            <strong class="settings-row-title">Densidade dos Cards</strong>
+            <span class="settings-row-desc">Alternar entre visualização Padrão ou Compacta</span>
+          </div>
+          <button
+            type="button"
+            id="toggle-density-btn"
+            class="settings-toggle-btn"
+            aria-pressed="false"
+            title="Alternar densidade dos cards (Padrão / Compacto)"
+          >
+            Padrão
+          </button>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <strong class="settings-row-title">Efeitos Visuais</strong>
+            <span class="settings-row-desc">Animações suaves ou modo Turbo para máximo FPS</span>
+          </div>
+          <button
+            type="button"
+            id="toggle-motion-btn"
+            class="settings-toggle-btn"
+            aria-pressed="false"
+            title="Alternar efeitos visuais (Suave / Turbo)"
+          >
+            Suave
+          </button>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
             <strong class="settings-row-title">Importar CSV</strong>
             <span class="settings-row-desc">Carregar ou mesclar planilhas de produtos</span>
           </div>
@@ -788,7 +826,7 @@
           </span>
           <div>
             <h3 id="changelog-modal-title" class="settings-modal-title">Atualizações do BuscaSKU</h3>
-            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.7</span>
+            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.8</span>
           </div>
         </div>
         <button type="button" id="changelog-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar notas da versão">&times;</button>
@@ -805,7 +843,7 @@
   <script src="catalogo.js?v=21"></script>
   <script src="js/qrcode.js?v=17"></script>
   <script src="js/barcode.js?v=1"></script>
-  <script src="js/app.js?v=39"></script>
+  <script src="js/app.js?v=40"></script>
   <script src="js/firebase-config.js?v=2" defer></script>
   <script src="js/analytics.js?v=3" defer></script>
 </body>

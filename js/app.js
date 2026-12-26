@@ -2776,33 +2776,14 @@
       });
     }
 
-    // Alternar Modo Dark / Light
-    function syncThemeButtonLabel() {
-      const lbl = document.getElementById("theme-toggle-label");
-      if (!lbl) return;
-      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      lbl.textContent = isDark ? "Escuro" : "Claro";
+    // Tema claro fixo (modo escuro desativado)
+    document.documentElement.removeAttribute("data-theme");
+    if (els.metaThemeColor) {
+      els.metaThemeColor.setAttribute("content", "#e11d3f");
     }
-    syncThemeButtonLabel();
-
-    if (els.themeToggleBtn) {
-      els.themeToggleBtn.addEventListener("click", function () {
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-        const nextTheme = isDark ? "light" : "dark";
-        if (nextTheme === "dark") {
-          document.documentElement.setAttribute("data-theme", "dark");
-        } else {
-          document.documentElement.removeAttribute("data-theme");
-        }
-        if (els.metaThemeColor) {
-          els.metaThemeColor.setAttribute("content", nextTheme === "dark" ? "#0a0b0e" : "#e11d3f");
-        }
-        try {
-          if (window.localStorage) window.localStorage.setItem(STORAGE_THEME_KEY, nextTheme);
-        } catch (_e) {}
-        syncThemeButtonLabel();
-      });
-    }
+    try {
+      if (window.localStorage) window.localStorage.removeItem(STORAGE_THEME_KEY);
+    } catch (_e) {}
 
     // Alternar Densidade dos Cards (Padrão / Compacto)
     if (els.toggleDensityBtn) {
@@ -3513,8 +3494,17 @@
     });
   }
 
-  const APP_VERSION = "v4.8";
+  const APP_VERSION = "v4.9";
   const APP_RELEASES = [
+    {
+      version: "v4.9",
+      date: "26/12/2026",
+      title: "Combos Loja — Mais Esporte nos seus planos",
+      changes: [
+        { type: "new", text: "Combos de Natal substituídos pela campanha Mais Esporte nos seus planos (27/12/2026 a 10/01/2027) com os 16 combos vigentes de Vestuário, Outras Modalidades e Futebol." },
+        { type: "improved", text: "Guia OM / VM atualizado com alertas de Adidas EVO SL2, ordem de atração de vitrines, apostas de calçados, Aquáticos, Futebol e checklist interativo." },
+      ],
+    },
     {
       version: "v4.8",
       date: "20/12/2026",

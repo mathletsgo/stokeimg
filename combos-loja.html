@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta id="meta-theme-color" name="theme-color" content="#e11d3f" />
+  <title>Combos Loja · Mais Esporte nos seus planos · BuscaSKU</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=12" />
+  <link rel="apple-touch-icon" href="logo.svg?v=12" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    (function () {
+      try {
+        document.documentElement.removeAttribute("data-theme");
+        localStorage.removeItem("cent_sku_theme_v1");
+        var m = document.getElementById("meta-theme-color");
+        if (m) m.setAttribute("content", "#e11d3f");
+      } catch (_e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --brand: #e11d3f;
+      --brand-dark: #9f1239;
+      --brand-soft: rgba(225, 29, 63, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.1);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+
+      --bg: #f5f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --brand: #ff2e51;
+      --brand-dark: #be123c;
+      --brand-soft: rgba(255, 46, 81, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.16);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+
+      --bg: #0a0b0e;
+      --surface: #12141a;
+      --surface-2: #191c24;
+      --border: rgba(255, 255, 255, 0.085);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #9f1239 0%, #e11d3f 55%, #f43f5e 100%);
+      color: #ffffff;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 20px;
+    }
+    html[data-theme="dark"] .hero {
+      background:
+        radial-gradient(ellipse 80% 70% at 85% 0%, rgba(255, 46, 81, 0.34), transparent 65%),
+        linear-gradient(145deg, #16090e 0%, #260a14 55%, #12141a 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-inner { max-width: 1180px; margin: 0 auto; }
+    .hero-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .back-btn, .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .back-btn svg, .theme-btn svg { width: 16px; height: 16px; }
+    .hero-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .campaign-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      margin-bottom: 8px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 4vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+    }
+    .hero-sub { font-size: 0.88rem; opacity: 0.9; margin-top: 4px; }
+    .hero-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .stat-pill strong { font-family: var(--font-display); font-size: 15px; font-weight: 800; }
+
+    /* Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    html[data-theme="dark"] .toolbar { background: rgba(18, 20, 26, 0.9); }
+    .toolbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top-tabs-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .view-tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .view-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .view-tab.active { background: var(--brand); color: #ffffff; }
+    .tab-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.15);
+    }
+    .view-tab:not(.active) .tab-badge { background: var(--border); color: var(--text); }
+
+    .search-box { position: relative; flex: 1; min-width: 220px; max-width: 420px; }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 34px 0 36px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .chips-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+    .chip.is-mech.active { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+    /* Container & Combo Cards */
+    .container { max-width: 1180px; margin: 0 auto; padding: 18px 14px 32px; }
+    .result-meta { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
+    .combos-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .combos-grid { grid-template-columns: 1fr; }
+    }
+
+    .combo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+
+    .poster-banner {
+      padding: 15px 16px 16px;
+      color: #ffffff;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .poster-banner.tone-crimson { background: linear-gradient(135deg, #7f0920 0%, #b91c38 100%); }
+    .poster-banner.tone-red { background: linear-gradient(135deg, #b91c1c 0%, #ef233c 100%); }
+    .poster-banner.tone-orange { background: linear-gradient(135deg, #b42318 0%, #ea580c 100%); }
+    .poster-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .poster-brand { font-size: 12px; font-weight: 700; opacity: 0.92; }
+    .poster-sector {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.26);
+    }
+    .poster-offer { font-family: var(--font-display); font-size: 18px; font-weight: 800; line-height: 1.2; }
+    .poster-price-row { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+    .poster-prefix { font-size: 12px; font-weight: 700; opacity: 0.88; }
+    .poster-price { font-family: var(--font-display); font-size: 28px; font-weight: 800; letter-spacing: -0.025em; line-height: 1; }
+    .poster-price.is-text { font-size: 20px; }
+
+    .card-body {
+      padding: 14px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+
+    /* Print Buttons Row */
+    .print-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .print-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+    .print-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .print-btn:active { transform: scale(0.97); }
+    .print-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* SKU Photo Grid */
+    .sku-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 560px) {
+      .sku-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    }
+    .sku-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .sku-tile:hover { border-color: rgba(225, 29, 63, 0.45); }
+    .sku-img-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .sku-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 3px;
+    }
+    .sku-img-fallback {
+      font-size: 10px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-align: center;
+      padding: 4px;
+    }
+    .sku-name {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.5em;
+    }
+    .sku-code-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .sku-code-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .sku-code-btn.copied { background: var(--green); border-color: var(--green); color: #ffffff; }
+
+    .expand-btn {
+      width: 100%;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .expand-btn:hover { border-color: var(--brand); color: var(--brand); }
+
+    details.rule-box {
+      margin-top: auto;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    details.rule-box summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.rule-box summary::-webkit-details-marker { display: none; }
+    details.rule-box p { margin-top: 6px; line-height: 1.45; }
+
+    /* Guia OM & VM */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .guide-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .guide-card.is-alert {
+      border-color: rgba(217, 119, 6, 0.45);
+      background: linear-gradient(180deg, var(--amber-soft), var(--surface) 45%);
+    }
+    .guide-card h3 { font-family: var(--font-display); font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+    .guide-card p, .guide-card li { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .guide-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .guide-card strong { color: var(--text); }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .qlink {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .qlink:hover { border-color: var(--brand); color: var(--brand); }
+
+    .checklist-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .chk-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .chk-list { display: flex; flex-direction: column; gap: 8px; }
+    .chk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .chk-item input { margin-top: 2px; accent-color: var(--brand); width: 16px; height: 16px; flex-shrink: 0; }
+    .chk-item.done span { text-decoration: line-through; opacity: 0.6; }
+
+    /* Photo Zoom Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .modal-img-box {
+      position: relative;
+      background: #ffffff;
+      aspect-ratio: 1 / 1;
+      max-height: 360px;
+      width: 100%;
+      display: grid;
+      place-items: center;
+    }
+    .modal-img-box img { width: 100%; height: 100%; object-fit: contain; padding: 14px; }
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.75);
+      color: #ffffff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-sub { font-size: 12px; font-weight: 700; color: var(--brand); }
+    .modal-title { font-family: var(--font-display); font-size: 16px; font-weight: 800; line-height: 1.25; }
+    .modal-sku-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-sku { font-family: var(--font-mono); font-size: 16px; font-weight: 800; }
+    .copy-cta {
+      border: 0;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(20px);
+      z-index: 120;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Mobile bottom bar */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mobile-nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .mobile-nav-btn.active { color: var(--brand); }
+    .mobile-nav-btn svg { width: 19px; height: 19px; }
+
+    @media (max-width: 680px) {
+      .view-tabs { display: none; }
+      .search-box { max-width: none; }
+      .mobile-nav { display: grid; }
+      .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-nav">
+        <a href="./index.html" class="back-btn" title="Voltar para o BuscaSKU">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>BuscaSKU</span>
+        </a>
+        <button type="button" id="themeBtn" class="theme-btn" disabled hidden title="Tema claro fixo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeLabel">Tema</span>
+        </button>
+      </div>
+
+      <div class="hero-main">
+        <div>
+          <span class="campaign-badge">Mais Esporte nos seus planos · 27/12/26 a 10/01/27</span>
+          <h1 class="hero-title">Combos Loja</h1>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-pill"><strong id="statTotal">16</strong><span>combos ativos</span></div>
+          <div class="stat-pill"><strong id="statDays">—</strong><span>na campanha</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toolbar" aria-label="Filtros e abas">
+    <div class="toolbar-inner">
+      <div class="top-tabs-row">
+        <div class="view-tabs" role="tablist">
+          <button type="button" id="tabCombos" class="view-tab active" role="tab" aria-selected="true">
+            <span>Combos Ativos</span>
+            <span id="tabCount" class="tab-badge">16</span>
+          </button>
+          <button type="button" id="tabGuia" class="view-tab" role="tab" aria-selected="false">
+            <span>Guia OM / VM</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Aba 1: Combos Ativos -->
+  <main id="viewCombos" class="container">
+    <div id="resultMeta" class="result-meta"></div>
+    <section id="combosGrid" class="combos-grid" aria-label="Lista de combos vigentes"></section>
+  </main>
+
+  <!-- Aba 2: Guia OM & VM -->
+  <section id="viewGuia" class="container" hidden>
+    <div class="guide-grid">
+      <article class="guide-card" style="grid-column: 1 / -1;">
+        <h3>🖨️ Links Oficiais de Impressão &amp; Materiais da Campanha</h3>
+        <p>Acesse direto os arquivos oficiais do <strong>OM Mais Esporte nos seus planos</strong> (cartazetes A4/A5 em papel couchê 250g frente e verso, rateio e formulário de conferência):</p>
+        <div class="quick-links">
+          <a class="qlink" href="https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link" target="_blank" rel="noopener noreferrer">🖨️ Pasta de Cartazetes &amp; Materiais (Drive)</a>
+          <a class="qlink" href="https://drive.google.com/drive/folders/1J67n5VHkzymfdxcCgvF9OG-XgIbkFH2N" target="_blank" rel="noopener noreferrer">📂 Portal do VM (Drive)</a>
+          <a class="qlink" href="https://docs.google.com/spreadsheets/d/1Do46pKpEqss-Xdti1skUdppBu5KRM6gv/edit?usp=sharing&ouid=117136522096911446232&rtpof=true&sd=true" target="_blank" rel="noopener noreferrer">📊 Planilha de Rateio</a>
+          <a class="qlink" href="https://forms.gle/ZCDL1kv3yKJHbc7e7" target="_blank" rel="noopener noreferrer">📝 Formulário de Conferência (48h)</a>
+        </div>
+      </article>
+
+      <article class="guide-card is-alert">
+        <h3>⚠️ Atenção — Adidas EVO SL2</h3>
+        <p><strong>NÃO descartar</strong> os materiais de <strong>Adidas EVO SL2</strong> até <strong>31/03/2027</strong> (ou até nova orientação). Manter os materiais positivados no Hot Point, Categoria, Curadoria e Paredão de Calçados.</p>
+      </article>
+
+      <article class="guide-card">
+        <h3>📦 Recebimento &amp; Conservação (2027)</h3>
+        <ul>
+          <li>Conferir os materiais no recebimento usando o rateio e o check-list da caixa (<strong>prazo de até 48h</strong> para registrar divergências).</li>
+          <li><strong>Guarde as caixas originais</strong> e armazene os materiais limpos/dobrados ao fim da campanha para reutilização em 2027.</li>
+          <li>Cartazetes de impressão local: <strong>papel couchê 250g frente e verso</strong>, tamanhos <strong>A4 e A5</strong>.</li>
+        </ul>
+      </article>
+
+      <article class="guide-card">
+        <h3>🪟 Vitrines — Ordem de Atração</h3>
+        <ul>
+          <li><strong>Regiões Quentes:</strong> Primária <em>Treino/Corrida &amp; Aquáticos</em> · Secundária <em>Mais Esportes</em> · Terciária <em>Futebol</em>.</li>
+          <li><strong>Demais Regiões:</strong> Primária <em>Mais Esportes</em> · Secundária <em>Aquáticos</em> · Terciária <em>Futebol</em>.</li>
+          <li><strong>Regra de Ouro (Styling):</strong> priorize manequins em movimento (corrida/natação/alongamento) e acessórios da modalidade. <strong>Não</strong> utilize bóias espaguete nos manequins.</li>
+        </ul>
+      </article>
+
+      <article class="guide-card">
+        <h3>👟 Calçados — Apostas &amp; 90º</h3>
+        <ul>
+          <li>Foco total nos <strong>modelos de aposta de Corrida/Caminhada</strong> (Oxer, Revolution, Revora) no Paredão e nos <strong>4 primeiros 90º</strong>.</li>
+          <li>Aplique a <strong>Tag Calçados</strong> nos produtos de destaque da mesa (G6, 365, G5 e Pace).</li>
+          <li>Se faltar um modelo de referência, substitua por outro na mesma faixa de preço e categoria.</li>
+        </ul>
+      </article>
+
+      <article class="guide-card">
+        <h3>👕 Vestuário &amp; 🏊 Aquáticos</h3>
+        <ul>
+          <li><strong>Arara 90º Dupla:</strong> insira a testeira, o preço e os produtos do combo com suas variantes agrupados em até 3 famílias/cores.</li>
+          <li><strong>Aquáticos protagonista:</strong> montar layout <strong>simétrico</strong> (maiôs, sungas, camisetas UV, bolsas, toalhas e bolas de vôlei) com ponto focal no Hot Point 365.</li>
+          <li><strong>Bolsas, Malas &amp; Mochilas:</strong> priorize lançamentos Nike e Adidas, organizando da menor para a maior litragem com enchimento.</li>
+        </ul>
+      </article>
+
+      <article class="guide-card">
+        <h3>⚽ Futebol — Boleiro &amp; Chuteiras</h3>
+        <ul>
+          <li><strong>Boleiro / Cesto Bola:</strong> respeite a ordem de prioridade por marca; as bolas de <strong>Futevôlei</strong> ficam no final do boleiro, logo após as últimas bolas de Futsal.</li>
+          <li><strong>Chuteiras:</strong> priorize solado <strong>Campo</strong> para iniciar os módulos das famílias de silos (Mercurial, Phantom, Tiempo, etc.), verticalizando Society e Futsal na sequência.</li>
+        </ul>
+      </article>
+
+      <article class="guide-card" style="grid-column: 1 / -1;">
+        <div class="checklist-head">
+          <h3>✅ Checklist da Campanha (Loja)</h3>
+          <span id="chkProgress" class="chk-badge">0/7</span>
+        </div>
+        <div id="omChecklist" class="chk-list"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Modal Zoom da Foto do Produto -->
+  <div id="photoModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card">
+      <div class="modal-img-box">
+        <img id="modalImg" src="" alt="" referrerpolicy="no-referrer" />
+        <button type="button" id="modalCloseBtn" class="modal-close" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="modalCombo" class="modal-sub"></div>
+        <h3 id="modalTitle" class="modal-title"></h3>
+        <div class="modal-sku-row">
+          <span id="modalSku" class="modal-sku"></span>
+          <button type="button" id="modalCopyBtn" class="copy-cta">Copiar SKU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Navegação inferior Mobile -->
+  <nav class="mobile-nav" aria-label="Navegação rápida">
+    <button type="button" id="mTabCombos" class="mobile-nav-btn active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 12 20 22 4 22 4 12"></polyline>
+        <rect x="2" y="7" width="20" height="5"></rect>
+        <line x1="12" y1="22" x2="12" y2="7"></line>
+      </svg>
+      <span>Combos</span>
+    </button>
+    <button type="button" id="mTabGuia" class="mobile-nav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      </svg>
+      <span>Guia OM/VM</span>
+    </button>
+    <a href="./index.html" class="mobile-nav-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <span>BuscaSKU</span>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const COMBOS = [{"id": "oxer-fem-3p", "brand": "Oxer | Feminino", "sector": "Vestuário", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "3 peças", "prefix": "por", "price": "R$ 159,99", "tone": "tone-crimson", "audience": "Feminino", "rule": "3 peças selecionadas da linha Feminina Oxer por R$ 159,99. Na compra avulsa prevalece o preço de etiqueta. Consulte os SKUs elegíveis no Mapa Varejo.", "skus": ["99766TKR", "9974ZVMU", "9974ZS02", "997493MU", "9973PH02", "99737D02", "99736U02", "99736S05", "99736R02", "99736P3F", "99736O3F", "99736902", "99731JMT", "9972O92M", "9972MW05", "9972MV05"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "oxer-fem-top-bermuda", "brand": "Oxer | Feminino", "sector": "Vestuário", "mech": "fixo", "mechLabel": "Combo Kit", "offer": "Top + Bermuda", "prefix": "por", "price": "R$ 139,99", "tone": "tone-crimson", "audience": "Feminino", "rule": "Na compra de 1 Top + 1 Bermuda participantes da marca Oxer Feminino, leve o conjunto por R$ 139,99 na mesma transação.", "skus": ["9973PH02", "99736P3F", "99736O3F", "9972MW05", "9972MV05", "99668118", "996150MU", "99419002", "98595302", "98536728", "9848525P", "984851MU", "984848MU", "98379128", "98378828", "98343502"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "oxer-fem-top-bermuda-tapete", "brand": "Oxer | Feminino", "sector": "Vestuário", "mech": "fixo", "mechLabel": "Combo Kit", "offer": "Top + Bermuda + Tapete", "prefix": "por", "price": "R$ 199,99", "tone": "tone-crimson", "audience": "Feminino", "rule": "Na compra de 1 Top + 1 Bermuda + 1 Tapete de Yoga participantes Oxer, leve o kit completo por R$ 199,99 na mesma transação.", "skus": ["98933402", "98639302", "98639205", "985182NF", "98124802", "98124702", "99213802", "977152JU", "9973PH02", "99736P3F", "99736O3F", "9972MW05", "9972MV05", "99668118", "996150MU", "99419002"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "oxer-fem-2p", "brand": "Oxer | Feminino", "sector": "Vestuário", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 peças Oxer", "prefix": "por", "price": "R$ 99,99", "tone": "tone-crimson", "audience": "Feminino", "rule": "2 peças selecionadas Oxer Feminino por R$ 99,99. Caso o cliente leve apenas 1 peça, prevalece o valor de etiqueta.", "skus": ["99766TKR", "9974ZVMU", "9974ZS02", "997493MU", "9973PH02", "99737D02", "99736U02", "99736S05", "99736R02", "99736P3F", "99736O3F", "99736902", "99731JMT", "9972O92M", "9972MW05", "9972MV05"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "oxer-camiseta-l3p2", "brand": "Oxer | Masculino ou Feminino", "sector": "Vestuário", "mech": "leve3", "mechLabel": "Leve 3 Pague 2", "offer": "Camiseta Oxer", "prefix": "", "price": "LEVE 3 PAGUE 2*", "isTextPrice": true, "tone": "tone-red", "audience": "Adulto Masc/Fem", "rule": "Na compra de 3 camisetas participantes Oxer (Masculino ou Feminino), o item de menor ou igual valor sai gratuito. Consulte itens selecionados.", "skus": ["9977DO2O", "9976WF17", "99766TKR", "9974ZTSO", "99737I17", "99736902", "9972O6BL", "996683BL", "99419401", "994140MU", "98974016", "9893443F", "98934302", "9885063F", "9885032O", "98850202", "98849786", "98849686", "98788802", "98595402", "98594505", "984860ND", "984858EZ", "9848172O"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "oxer-infantil-l3p2", "brand": "Oxer | Infantil", "sector": "Vestuário", "mech": "leve3", "mechLabel": "Leve 3 Pague 2", "offer": "Peças Infantil Oxer", "prefix": "", "price": "LEVE 3 PAGUE 2", "isTextPrice": true, "tone": "tone-crimson", "audience": "Infantil", "rule": "Na compra de 3 peças participantes da linha Oxer Infantil, o produto de menor ou igual valor será gratuito.", "skus": ["9973H89P", "9973H763", "99737K14", "99737J17", "99736Y3U", "99736W02", "9972O528", "9972MY17", "9972MXJU", "9972MO04", "9972MN02", "9972ML02", "9972MJEZ", "9972MF3W", "9972MEND", "9972M91P"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "asics-infantil-2p", "brand": "Asics | Infantil", "sector": "Vestuário", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 peças", "prefix": "por", "price": "R$ 159,99", "tone": "tone-crimson", "audience": "Infantil", "rule": "Na compra de 2 peças infantis selecionadas da marca Asics, pague R$ 159,99 no total na mesma transação.", "skus": ["9902211K", "9972ZB80", "992669F4", "992668BK", "990222NF", "9926729T", "98600518"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "mizuno-masc-l3p2", "brand": "Mizuno | Masculino", "sector": "Vestuário", "mech": "leve3", "mechLabel": "Leve 3 Pague 2", "offer": "Vestuário Mizuno", "prefix": "", "price": "LEVE 3 PAGUE 2", "isTextPrice": true, "tone": "tone-crimson", "audience": "Masculino", "rule": "Na compra de 3 produtos participantes Mizuno Masculino, o item de menor ou igual valor sai gratuito.", "skus": ["9974GOBL", "9974FR02", "99062731", "97121902", "9976YY02", "9974GP02", "9974GNML", "9974GI83", "9974GG02", "9974G4FY", "9974FZ02", "9974FY05", "9974FV83", "9971K302", "99406002", "99062669"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "puma-2-camisetas", "brand": "Puma", "sector": "Vestuário", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 camisetas", "prefix": "por", "price": "R$ 179,99", "tone": "tone-crimson", "audience": "Adulto", "rule": "2 camisetas selecionadas da marca Puma por R$ 179,99. Peça avulsa mantém o valor de etiqueta.", "skus": ["9974LJ31", "9974L804", "9974L231", "9974KS32", "99745H02", "9971GB02", "9971FYJU", "9971F301", "99659602", "99565002", "9950714I", "99434702", "99432202", "994321OG", "994303WL", "99430258"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "nike-masc-2-bermudas", "brand": "Nike | Masculino", "sector": "Vestuário", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 bermudas", "prefix": "por", "price": "R$ 279,99", "tone": "tone-red", "audience": "Masculino", "rule": "Na compra de 2 bermudas masculinas adultas participantes da marca Nike, pague R$ 279,99 no total.", "skus": ["9976T458", "9975IW51", "9975IV02", "9975GI06", "9975GH05", "9975GG02", "9975DO31", "99748258", "9974819A", "997209FC", "99717D9A", "98831314", "987168VI", "98831602", "98294202", "979167X8"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "nba-2-camisetas", "brand": "NBA", "sector": "Outras Modalidades", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 camisetas", "prefix": "por", "price": "R$ 159,99", "tone": "tone-red", "audience": "Licenciados", "rule": "2 camisetas participantes NBA por R$ 159,99 (cartazete A4/A5 impressão local em couchê 250g).", "skus": ["9973N308", "9973N007", "9973MZNF", "9973MY28", "9973MX04", "9973MQ02", "9973MP02", "9973MOSO", "9973MLSO", "9973MK05", "9973MJ07", "9973MISO", "99730404", "99730307", "99730202", "997301SO"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "mlb-fanatics-2-camisetas", "brand": "Fanatics MLB Back Rubber LA/NY", "sector": "Outras Modalidades", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 camisetas", "prefix": "por", "price": "R$ 179,99", "tone": "tone-red", "audience": "Licenciados", "rule": "2 camisetas participantes Fanatics MLB Back Rubber LA/NY por R$ 179,99 na mesma transação.", "skus": ["9975I801", "9975I604", "9975I401", "9975I205", "9975I102", "99759Q02", "9975IE12", "9975ID05", "9975IC04", "9975IB02", "9975I905", "9975I784", "9975I502", "9975I305", "99755J28", "99755H05"], "prints": [{"label": "Cartazetes A4 / A5 (Drive)", "url": "https://drive.google.com/drive/folders/1lT6ltD-Z8NatBUT-0scT2kglNF-RC7fk?usp=drive_link"}]}, {"id": "flamengo-adidas-personalizacao", "brand": "Futebol Adidas", "sector": "Futebol", "mech": "ganhe", "mechLabel": "Compre & Ganhe", "offer": "Camisa Adidas do Flamengo", "prefix": "", "price": "GANHE PERSONALIZAÇÃO", "isTextPrice": true, "tone": "tone-red", "audience": "Clubes", "rule": "Na compra de uma camisa Adidas do Flamengo participante (masculina, feminina ou infantil), o cliente ganha a personalização na loja.", "skus": ["9976JK06", "9976JE06", "9976IX06", "9973TC2V", "9973T52V", "9973SM01", "9973SF15", "9976JB49", "9973T62V", "9973T12V", "9973SK2V", "9973S72V", "99672512", "99358302", "99357401", "9976JF06"], "prints": [{"label": "Imprimir A4", "url": "https://drive.google.com/file/d/1JjoysMOo5eD0ShPBqOfSFI6OkR5HLV9a/view?usp=sharing"}, {"label": "Imprimir A5", "url": "https://drive.google.com/file/d/1BKmxaPUD7G--K1hZ2QKGUkAbDY0wqvDa/view?usp=sharing"}]}, {"id": "argentina-afa-2-camisetas", "brand": "Licenciados | Futebol", "sector": "Futebol", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 camisetas Argentina (AFA)", "prefix": "por", "price": "R$ 99,99", "tone": "tone-orange", "audience": "Seleções", "rule": "Na compra de 2 camisetas selecionadas Argentina (AFA), pague R$ 99,99 no total.", "skus": ["9972ZI41", "9972PD04", "9972PO41", "9972PM1F", "9972OY1F", "9972OZ41", "97342952", "98699801", "9972P8"], "prints": [{"label": "Imprimir A4", "url": "https://drive.google.com/file/d/1tYviua61fHqIUygxXZXZpdDeclw4roOr/view?usp=sharing"}, {"label": "Imprimir A5", "url": "https://drive.google.com/file/d/1H0vkbK-MICApeT0h9afBu8ss4RfOQjUJ/view"}]}, {"id": "fardamento-adams-2p", "brand": "Fardamento Adams", "sector": "Futebol", "mech": "fixo", "mechLabel": "Preço Fixo", "offer": "2 peças (adulto, exceto bolas)", "prefix": "por", "price": "R$ 89,99", "tone": "tone-crimson", "audience": "Futebol Adulto", "rule": "2 peças participantes de Fardamento Adams adulto (exceto bolas) por R$ 89,99.", "skus": ["99755302", "99755005", "9973OF05", "9973OE05", "99733T05", "9972Y202", "9972N102", "99624205", "99624131", "9962393U", "99240131", "99240002", "99239902", "99114702", "99114002", "99113902"], "prints": [{"label": "Imprimir A4", "url": "https://drive.google.com/file/d/1f7VNoO9LnoeE1t349WaGeAK09MXYkR9c/view?usp=sharing"}, {"label": "Imprimir A5", "url": "https://drive.google.com/file/d/1Hv7a-uIcCwUXyBbH3scGtGsKQpoS9PtY/view?usp=sharing"}]}, {"id": "bola-bomba-99", "brand": "Adams, UHL e Umbro", "sector": "Futebol", "mech": "fixo", "mechLabel": "Combo Kit", "offer": "Bola + Bomba", "prefix": "por", "price": "R$ 99,99", "tone": "tone-red", "audience": "Equipamentos", "rule": "Na compra de 1 bola participante (futsal, society, campo ou mini bola) Adams, UHL ou Umbro + 1 bomba participante, leve o combo por R$ 99,99.", "skus": ["89808449", "89808651", "97663051", "97960552", "97960452", "98142001", "98142106", "98142214", "98474719", "98710945", "98725101", "98725001", "94284804"], "prints": [{"label": "Imprimir A4", "url": "https://drive.google.com/file/d/1cyEDDR6jSQ9idkF4AnBYKvHFl6RYrdUp/view?usp=sharing"}, {"label": "Imprimir A5", "url": "https://drive.google.com/file/d/1H0vkbK-MICApeT0h9afBu8ss4RfOQjUJ/view"}]}];
+      const NAMES = {"99766TKR": "CAMISETA UV OXER ESTAMPADA CML", "9974ZVMU": "SHORTS OXER EVER PRINT ANI", "9974ZS02": "SHORTS OXER BASIC PRINT II", "997493MU": "CALCA LEGGING MP OXER RIB SHINE OX", "9973PH02": "BERMUDA MP OXER 3 BOLSOS", "99737D02": "LEGGING MP OXER FUSEAU", "99736U02": "LEGGING MP OXER CAMPEO PRINT II", "99736S05": "SHORTS SAIA OXER MESH", "99736R02": "LEGGING MP OXER CORRIDA NEW", "99736P3F": "TOP MP OXER ESTAMPADO", "99736O3F": "TOP MP OXER VIVOS", "99736902": "CAMISETA ML MP OXER CREPE ML", "99731JMT": "SWIM SHORTS LISO COS CONTRASTANTE OXER", "9972O92M": "SHORTS MOLETOM OXER PREMIUM VIVOS", "9972MW05": "BERMUDA OXER CURTA SKIN SEM COSTURA", "9972MV05": "TOP OXER PRINT PREMIUM", "99668118": "TOP OXER PRINT COLOR", "996150MU": "TOP RIB SHINE OXER BS SB", "99419002": "TOP MP OXER PRINT PREMIUM BS BR", "98595302": "TOP MP OXER ALCA CRUZADA TEXTURA BR MS F", "98536728": "TOP BASICO OXER CAMPEAO SLIM SB MS", "9848525P": "TOP OXER NADADOR SEM COSTURA SB BR", "984851MU": "BERMUDA OXER CANELADO SEM COSTURA", "984848MU": "TOP OXER CANELADO SEM COSTURA", "98379128": "BERMUDA OXER AEROBIC MESCLA MC CB", "98378828": "TOP OXER BARTAK MESCLA MS BR", "98343502": "TOP OXER ZIPER AS BR", "98933402": "COLCHONETE OXER ONDULADO", "98639302": "COLCHONETE MP OXER D40", "98639205": "COLCHONETE MP OXER D20", "985182NF": "TAPETE IOGA OXE MAT PVC UNI", "98124802": "ALCA PARA TAPETE DE YOGA OXER", "98124702": "MALA OXER YOGA MAT", "99213802": "COLCHONETE OXER EVA", "977152JU": "PORTA YOGA MAT OXER", "9977DO2O": "CAMISETA OXER TUNIN", "9976WF17": "CAMISETA OXER ESTAMPADA", "9974ZTSO": "CAMISETA OXER LS REGULACAO T", "99737I17": "CAMISETA MP OXER ESTAMPADA", "9972O6BL": "CAMISETA REGULACAO TERMICA ESTAMPADA", "996683BL": "CAMISETA OXER ESTAMPADA", "99419401": "CAMISETA REGULACAO TERMICA RT", "994140MU": "CAMISETA OXER LS MP REGULACAO TERMICA R", "98974016": "CAMISETA REGULACAO TERMICA ESTAMPADA", "9893443F": "CAMISETA OXER CORD", "98934302": "CAMISETA OXER RECORTE NAS COSTAS", "9885063F": "CAMISETA MP OXER TUNIN", "9885032O": "CAMISETA MP OXER RECORTE COM VIVO", "98850202": "CAMISETA MP OXER MESH", "98849786": "CAMISETA LS OXER BASICA ALGODAO ANTIODOR", "98849686": "CAMISETA LS MP OXER RECORTE NAS COSTAS", "98788802": "CAMISETA OXER REGULACAO TERMICA", "98595402": "CAMISETA ML MP MANGA LONGA CREPE AO FEM", "98594505": "CAMISETA MP OXER FLAT MESCLA CMC", "984860ND": "CAMISETA OXER FLAT RS", "984858EZ": "CAMISETA OXER DUNI NEW", "9848172O": "CAMISETA OXER FLAT RS MASC", "9973H89P": "CONJUNTO OXER CAMISETA E BERMUDA", "9973H763": "CONJUNTO OXER CAMISETA E BERMUDA MENINO", "99737K14": "CAMISETA OXER TREINO ESTAMPADA", "99737J17": "CAMISETA OXER TREINO ESTAMPADA", "99736Y3U": "TOP OXER REVERSVEL", "99736W02": "LEGGING OXER TREINO BRILHO", "9972O528": "CALCA OXER JOGGER MOLETOM BOLSOS LATERAI", "9972MY17": "JAQUETA OXER TREINO VIVOS", "9972MXJU": "JAQUETA OXER CORTA VENTO VIVOS", "9972MO04": "JAQUETA MOLETOM OXER UNISSEX PROTETOR DE", "9972MN02": "CALCA OXER JOGGER PLUSH", "9972ML02": "JAQUETA OXER PLUSH", "9972MJEZ": "SHORTS OXER PREMIUM", "9972MF3W": "JAQUETA OXER JUSTA CANELADA", "9972MEND": "CAMISETA OXER SEM COSTURA LEVE", "9972M91P": "BERMUDA OXER SWIM LISO", "9902211K": "TENIS ASICS INFANTIL FANTASY 4", "9972ZB80": "TENIS ASICS FANTASY 4 SENNA", "992669F4": "TENIS ASICS CONTEND 9 PS", "992668BK": "TENIS ASICS CONTEND 9 GS", "990222NF": "TENIS ASICS JUNIOR BUZZ 4", "9926729T": "TENIS ASICS NOVABLAST 5 GS", "98600518": "TENIS ASICS CONTEND 8 GS MAS", "9974GOBL": "CAMISETA MIZUNO RUN EASY", "9974FR02": "CONJUNTO INVERNO MIZUNO II M", "99062731": "CAMISETA MIZUNO RUN SPARK", "97121902": "CAMISETA ML MIZUNO RUN PRO UV MASC", "9976YY02": "BERMUDA MIZUNO RUN BIRD", "9974GP02": "CAMISETA MIZUNO RUN SPAR", "9974GNML": "CAMISETA MIZUNO LIFESTYL", "9974GI83": "CAMISETA MIZUNO ENERGY 2", "9974GG02": "CAMISETA ML MIZUNO MIENERGY ML2", "9974G4FY": "JAQUETA MIZUNO MESCL", "9974FZ02": "CALCA MIZUNO MALHA SOUL FIT", "9974FY05": "BERMUDA MIZUNO TEN MAST", "9974FV83": "BERMUDA MIZUNO ENERGY M", "9971K302": "SHORTS MIZUNO RUN EASY 5 M 7", "99406002": "TSHIRT MIZUNO ENERGY 2 0", "99062669": "CAMISETA MIZUNO LIFESTYLE", "9974LJ31": "CAMISETA LS PUMA PUMA SPORT", "9974L804": "CAMISETA PUMA ESS SMALL PUMA LOGO", "9974L231": "CAMISETA PUMA ESS PUMA LOGO POLY", "9974KS32": "CAMISETA LS PUMA ESS BLOCK", "99745H02": "CAMISETA PUMA UV50 INF MANGA LONGA", "9971GB02": "CAMISETA PUMA ESS LOGO LAB", "9971FYJU": "CAMISETA PUMA ESS SMALL NO 1 LOGO", "9971F301": "CAMISETA PUMA RUN CLOUDSPUN", "99659602": "CAMISETA UV PUMA ML UV50 MASC", "99565002": "CAMISETA LS PUMA ESS NO 1 LOGO", "9950714I": "CAMISETA PUMA ESS LOGO TEE W", "99434702": "CAMISETA PUMA CLASS RELAXED TEE", "99432202": "CAMISETA PUMA ESS SMALL NO 1 LOGO TEE", "994321OG": "CAMISETA PUMA ESS NO 1 LOGO TEE S", "994303WL": "CAMISETA PUMA ESS SMALL NO 1 LOGO TEE", "99430258": "CAMISETA PUMA ESS SMALL NO 1 LOGO TEE", "9976T458": "BERMUDA NIKE DF GM CLASSIC 10IN", "9975IW51": "BERMUDA NIKE DF GM CLASSIC 8IN", "9975IV02": "BERMUDA NIKE M J DF SPT ESS", "9975GI06": "SHORTS NIKE M NK DF MILER 7BF SH", "9975GH05": "SHORTS NIKE M NK DF MILER 5BF SH", "9975GG02": "SHORTS NIKE M NK DF MILER 7IN 2I", "9975DO31": "BERMUDA LS NIKE M NK AIR BB FLC", "99748258": "BERMUDA NIKE M DF FLEX 9IN SHO", "9974819A": "BERMUDA NIKE M DF FLEX 7IN SHO", "997209FC": "SHORTS NIKE DF ADVTG 6IN", "99717D9A": "SHORT NIKE M NP DF NPT 6IN", "98831314": "BERMUDA M NIKE CLUB FLOW", "987168VI": "BERMUDA NIKE CLUB KNIT", "98831602": "SHORTS NIKE DF FAST BF HALF TIGHT", "98294202": "SHORTS NIKE DF UNLIMITED WVN 7IN 2IN1", "979167X8": "SHORTS NIKE TOTALITY KNIT 7IN UL MASC", "9973N308": "REGATA NBA MASC LAKERS N1758", "9973N007": "CAMISETA NBA MASC NEW CORE N1755", "9973MZNF": "CAMISETA NBA MASC NEW CORE N1754", "9973MY28": "CAMISETA NBA MASC NEW CORE N1753", "9973MX04": "CAMISETA NBA MASC NEW CORE N1752", "9973MQ02": "CAMISETA NBA MASC BULLS N1373", "9973MP02": "CAMISETA NBA MASC ESSENCE N1358", "9973MOSO": "CAMISETA NBA MASC LAYERS LAKER N1357", "9973MLSO": "CAMISETA NBA MASC DUNKER N1347", "9973MK05": "CAMISETA NBA MASC LOGOMAN N1333", "9973MJ07": "CAMISETA NBA MASC CELTICS N1331", "9973MISO": "CAMISETA NBA MASC LOGOBOX N1297", "99730404": "CAMISETA NBA MASC WARRIONS N1601", "99730307": "CAMISETA NBA MASC NEW CELTIC N1600", "99730202": "CAMISETA NBA MASC NEW HEAT N1599", "997301SO": "CAMISETA NBA MASC NEW BULLS N1598", "9975I801": "CAMISETA FANATICS MLB WORDMARK PRINT NY", "9975I604": "CAMISETA FANATICS MLB WORDMARK PRINT LA", "9975I401": "CAMISETA FANATICS MLB POCKET LOGO FIT NY", "9975I205": "CAMISETA FANATICS MLB POCKET LOGO FIT NY", "9975I102": "CAMISETA FANATICS MLB POCKET LOGO FIT LA", "99759Q02": "CAMISETA FANATICS MLB YANKEES", "9975IE12": "CAMISETA FANATICS MLB TEXTURED PRINT NY", "9975ID05": "CAMISETA FANATICS MLB TEXTURED PRINT NY", "9975IC04": "CAMISETA FANATICS MLB BACK RUBBER LA", "9975IB02": "CAMISETA FANATICS MLB BACK RUBBER NY", "9975I905": "CAMISETA FANATICS MLB TEAM EMBROIDERY NY", "9975I784": "CAMISETA FANATICS MLB WORDMARK PRINT SDP", "9975I502": "CAMISETA FANATICS MLB WORDMARK PIRATES", "9975I305": "CAMISETA FANATICS MLB POCKET LOGO RED", "99755J28": "CAMISETA FANATICS MLB", "99755H05": "CAMISETA FANATICS MLB ATLANTA", "9976JK06": "CAMISA FLAMENGO III 26 TORCEDOR FEM", "9976JE06": "CAMISA FLAMENGO III 26 TORCEDOR MASC", "9976IX06": "CAMISA FLAMENGO III 26 INF TORC ADIDAS", "9973TC2V": "CAMISA ADIDAS FLAMENGO FANSHIRT 26 MASC", "9973T52V": "CAMISA FLAMENGO I 26 TORCEDOR INF", "9973SM01": "CAMISA FLAMENGO II 26 TORCEDOR MASC", "9973SF15": "CAMISA FLAMENGO TREINO ATLETA 26 INF", "9976JB49": "CAMISA FLAMENGO PRE JOGO III 26 MASC", "9973T62V": "CAMISA FLAMENGO I 26 TORCEDOR FEM", "9973T12V": "CAMISA FLAMENGO FANSHIRT 26 FEM", "9973SK2V": "CAMISA ADIDAS FLAMENGO I 26 TORCEDOR MAS", "9973S72V": "CAMISA FLAMENGO FANSHIRT 26 INF", "99672512": "CAMISA FLAMENGO III 25 TORCEDOR JUV", "99358302": "CAMISA FLAMENGO I 25 TORCEDOR MASC", "99357401": "CAMISA FLAMENGO II 25 INF", "9976JF06": "CAMISA FLAMENGO III 26 JOGADOR MASC", "9972ZI41": "CAMISA ARGENTINA I 26 INF", "9972PD04": "CAMISA ARGENTINA PRE JOGO II 26 MASC", "9972PO41": "CAMISA ADIDAS ARGENTINA I 26 FEM", "9972PM1F": "CAMISA ARGENTINA II MESSI 26 INF", "9972OY1F": "CAMISA ARGENTINA II 26 TORCEDOR MASC", "9972OZ41": "CAMISA ARGENTINA I 26 TORCEDOR MASC", "97342952": "CAMISA ARGENTINA I AUTHENTIC 22 ADIDAS M", "98699801": "CAMISA ARGENTINA I 24 TORCEDOR MASC", "9972P8": "CAMISA ARGENTINA I 06 RETRO TORCEDOR MAS", "99755302": "CALCAO BASICO ADAMS MASC", "99755005": "CALCAO BASICO ADAMS INF", "9973OF05": "CALCAO ADAMS INF", "9973OE05": "CAMISETA ADAMS LISA INF", "99733T05": "CAMISETA ADAMS BASEBALL CASUAL", "9972Y202": "CALCA GOLEIRO INFANTIL ADAMS", "9972N102": "CAMISA GOLEIRO ADAMS INF", "99624205": "CALCAO ADAMS DRY", "99624131": "CAMISETA ADAMS DRY", "9962393U": "CAMISETA ADAMS DRY", "99240131": "CAMISA FUTEBOL ADAMS DRY", "99240002": "CAMISETA BASICA ADAMS DRY", "99239902": "CAMISETA INFANTIL BASICA ADAMS DRY", "99114702": "BLUSAO ADAMS JOGADOR FUTEBOL", "99114002": "BERMUDA ADAMS CP UV RT", "99113902": "CAMISA ADAMS ML CML CP UV RT", "89808449": "BOLA FUTEBOL CAMPO ADAMS CLASSIC JR", "89808651": "BOLA FUTEBOL CAMPO ADAMS CLASSIC", "97663051": "BOLA DE FUTSAL UHLSPORT AEROTRACK", "97960552": "BOLA UHLSPORT BOLA SOCIETY UHLSPORT AER", "97960452": "BOLA UHLSPORT BOLA DE FUTEBOL UHLSPORT", "98142001": "BOLA SOCIETY ADAMS", "98142106": "BOLA CAMPO ADAMS CLUBES", "98142214": "MINI BOLA ADAMS CLUBES", "98474719": "BOLA CAMPO UMBRO KICK OFF", "98710945": "BOLA UMBRO CAMPO FORMATION", "98725101": "BOLA CAMPO UHLSPORTS RESIST SYNERGY PROF", "98725001": "BOLA CAMPO UHLSPORTS MATCH R2 BRASILEIRA", "94284804": "BOMBA ADAMS DOUBLE ACTION W2006AP"};
+
+      const CHECKLIST_ITEMS = [
+        "Conferir caixas de comunicação visual com o rateio em até 48h do recebimento",
+        "Confirmar telas digitais rodando o vídeo vigente de Mais Esporte",
+        "Manter materiais de Adidas EVO SL2 positivados (não descartar até 31/03/2027)",
+        "Aplicar cartazetes A4/A5 (couchê 250g) e testeiras nos 16 combos vigentes",
+        "Montar vitrines na ordem de atração da região com manequins em movimento",
+        "Posicionar apostas de Corrida nos 4 primeiros 90º e aplicar Tag Calçados",
+        "Organizar setor Aquáticos simétrico e Boleiro (Futevôlei após Futsal)",
+      ];
+
+      const CHK_KEY = "buscasku_om_maisesporte_chk_v1";
+      const SUFFIXES = ["", "00", "01", "02", "04", "05", "10", "12", "4P", "MU", "MT", "BL"];
+      const resolvedImgCache = new Map();
+      const INITIAL_SHOW = 8;
+
+      let activeSector = "all";
+      let onlyLeve3 = false;
+      let query = "";
+      let toastTimer = null;
+      let currentModalSku = "";
+
+      const els = {
+        statTotal: document.getElementById("statTotal"),
+        statDays: document.getElementById("statDays"),
+        tabCombos: document.getElementById("tabCombos"),
+        tabGuia: document.getElementById("tabGuia"),
+        mTabCombos: document.getElementById("mTabCombos"),
+        mTabGuia: document.getElementById("mTabGuia"),
+        tabCount: document.getElementById("tabCount"),
+        searchBox: document.getElementById("searchBox"),
+        chipsRow: document.getElementById("chipsRow"),
+        q: document.getElementById("q"),
+        clearBtn: document.getElementById("clearBtn"),
+        resultMeta: document.getElementById("resultMeta"),
+        grid: document.getElementById("combosGrid"),
+        viewCombos: document.getElementById("viewCombos"),
+        viewGuia: document.getElementById("viewGuia"),
+        chkProgress: document.getElementById("chkProgress"),
+        chkList: document.getElementById("omChecklist"),
+        modal: document.getElementById("photoModal"),
+        modalImg: document.getElementById("modalImg"),
+        modalCombo: document.getElementById("modalCombo"),
+        modalTitle: document.getElementById("modalTitle"),
+        modalSku: document.getElementById("modalSku"),
+        modalCopyBtn: document.getElementById("modalCopyBtn"),
+        modalCloseBtn: document.getElementById("modalCloseBtn"),
+        toast: document.getElementById("toast"),
+        themeBtn: document.getElementById("themeBtn"),
+        themeLabel: document.getElementById("themeLabel"),
+      };
+
+      function norm(s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      }
+
+      function escapeHtml(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function skuName(code) {
+        return NAMES[code] || NAMES[code.slice(0, 6)] || ("SKU " + code);
+      }
+
+      function getCandidateUrls(code) {
+        const cached = resolvedImgCache.get(code);
+        if (cached) return [cached];
+        const clean = String(code || "").trim().toUpperCase();
+        const set = new Set();
+        if (clean.length === 8) {
+          set.add("https://imgcentauro-a.akamaihd.net/768x768/" + clean + ".jpg");
+        }
+        [4, 3, 2, 1, 0].forEach(function (cut) {
+          const part = cut ? clean.slice(0, -cut) : clean;
+          if (part.length >= 6) {
+            set.add("https://imgcentauro-a.akamaihd.net/768x768/" + part + ".jpg");
+          }
+        });
+        const b6 = clean.slice(0, 6);
+        for (let i = 0; i < SUFFIXES.length; i++) {
+          set.add("https://imgcentauro-a.akamaihd.net/768x768/" + b6 + SUFFIXES[i] + ".jpg");
+        }
+        return Array.from(set);
+      }
+
+      function attachSmartImg(imgEl, code) {
+        imgEl.referrerPolicy = "no-referrer";
+        const urls = getCandidateUrls(code);
+        let idx = 0;
+        imgEl.onload = function () {
+          if (imgEl.naturalWidth > 20) resolvedImgCache.set(code, imgEl.src);
+        };
+        imgEl.onerror = function () {
+          idx++;
+          if (idx < urls.length) {
+            imgEl.src = urls[idx];
+          } else {
+            const wrap = imgEl.parentElement;
+            if (wrap) wrap.innerHTML = '<span class="sku-img-fallback">Sem foto<br>' + escapeHtml(code) + '</span>';
+          }
+        };
+        imgEl.src = urls[0];
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { els.toast.classList.remove("show"); }, 2000);
+      }
+
+      function copySku(code, btnEl) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(function () {});
+        }
+        showToast("SKU " + code + " copiado!");
+        if (btnEl) {
+          const orig = btnEl.textContent;
+          btnEl.classList.add("copied");
+          btnEl.textContent = "Copiado!";
+          setTimeout(function () {
+            btnEl.classList.remove("copied");
+            btnEl.textContent = orig;
+          }, 1200);
+        }
+      }
+
+      function updateCampaignDays() {
+        const end = new Date(2027, 0, 10, 23, 59, 59);
+        const diff = Math.ceil((end.getTime() - Date.now()) / 86400000);
+        if (diff > 1) els.statDays.textContent = diff + " dias";
+        else if (diff === 1) els.statDays.textContent = "Último dia";
+        else if (diff === 0) els.statDays.textContent = "Encerra hoje";
+        else els.statDays.textContent = "Encerrada";
+      }
+
+      function createSkuTile(code, combo) {
+        const tile = document.createElement("div");
+        tile.className = "sku-tile";
+        const name = skuName(code);
+
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "sku-img-wrap";
+        imgWrap.title = "Ampliar foto — " + name;
+        const img = document.createElement("img");
+        img.alt = name;
+        img.loading = "lazy";
+        img.decoding = "async";
+        imgWrap.appendChild(img);
+        attachSmartImg(img, code);
+
+        imgWrap.addEventListener("click", function () {
+          openPhotoModal(code, name, combo);
+        });
+
+        const nm = document.createElement("div");
+        nm.className = "sku-name";
+        nm.textContent = name;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sku-code-btn";
+        btn.textContent = code;
+        btn.title = "Copiar SKU " + code;
+        btn.addEventListener("click", function () { copySku(code, btn); });
+
+        tile.appendChild(imgWrap);
+        tile.appendChild(nm);
+        tile.appendChild(btn);
+        return tile;
+      }
+
+      function openPhotoModal(code, name, combo) {
+        currentModalSku = code;
+        els.modalCombo.textContent = combo.brand + " · " + combo.offer + (combo.price ? " (" + combo.price + ")" : "");
+        els.modalTitle.textContent = name;
+        els.modalSku.textContent = code;
+        els.modalImg.alt = name;
+        attachSmartImg(els.modalImg, code);
+        els.modal.hidden = false;
+      }
+
+      function renderCombos() {
+        const qNorm = norm(query);
+        const list = COMBOS.filter(function (c) {
+          if (activeSector !== "all" && c.sector !== activeSector) return false;
+          if (onlyLeve3 && c.mech !== "leve3") return false;
+          if (qNorm) {
+            const skuHay = c.skus.map(function (k) { return k + " " + skuName(k); }).join(" ");
+            const hay = norm(c.brand + " " + c.offer + " " + c.price + " " + c.sector + " " + c.audience + " " + c.rule + " " + skuHay);
+            if (!hay.includes(qNorm)) return false;
+          }
+          return true;
+        });
+
+        els.resultMeta.textContent =
+          list.length === COMBOS.length
+            ? "Exibindo todos os " + list.length + " combos vigentes · toque na foto para ampliar ou no SKU para copiar"
+            : "Exibindo " + list.length + " de " + COMBOS.length + " combos";
+
+        els.grid.innerHTML = "";
+        if (!list.length) {
+          els.grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 16px;color:var(--muted);">Nenhum combo ou SKU encontrado para essa busca.</div>';
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        list.forEach(function (c) {
+          const card = document.createElement("article");
+          card.className = "combo-card";
+
+          const printsHtml = (c.prints || []).map(function (pr) {
+            return (
+              '<a class="print-btn" href="' + escapeHtml(pr.url) + '" target="_blank" rel="noopener noreferrer">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<polyline points="6 9 6 2 18 2 18 9"></polyline>' +
+                  '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>' +
+                  '<rect x="6" y="14" width="12" height="8"></rect>' +
+                '</svg>' +
+                '<span>' + escapeHtml(pr.label) + '</span>' +
+              '</a>'
+            );
+          }).join("");
+
+          card.innerHTML =
+            '<div class="poster-banner ' + c.tone + '">' +
+              '<div class="poster-top">' +
+                '<span class="poster-brand">' + escapeHtml(c.brand) + '</span>' +
+                '<span class="poster-sector">' + escapeHtml(c.sector) + '</span>' +
+              '</div>' +
+              '<div class="poster-offer">' + escapeHtml(c.offer) + '</div>' +
+              '<div class="poster-price-row">' +
+                (c.prefix ? '<span class="poster-prefix">' + escapeHtml(c.prefix) + '</span>' : "") +
+                '<span class="poster-price' + (c.isTextPrice ? " is-text" : "") + '">' + escapeHtml(c.price) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="card-body">' +
+              '<div class="print-row">' + printsHtml + '</div>' +
+              '<div class="sku-grid"></div>' +
+            '</div>';
+
+          const bodyEl = card.querySelector(".card-body");
+          const skuGrid = card.querySelector(".sku-grid");
+
+          // If searching by SKU/name, prioritize matching SKUs first
+          let orderedSkus = c.skus.slice();
+          if (qNorm.length >= 2) {
+            orderedSkus.sort(function (a, b) {
+              const ma = norm(a + " " + skuName(a)).includes(qNorm) ? 0 : 1;
+              const mb = norm(b + " " + skuName(b)).includes(qNorm) ? 0 : 1;
+              return ma - mb;
+            });
+          }
+
+          let shown = Math.min(INITIAL_SHOW, orderedSkus.length);
+          for (let i = 0; i < shown; i++) {
+            skuGrid.appendChild(createSkuTile(orderedSkus[i], c));
+          }
+
+          if (orderedSkus.length > shown) {
+            const expBtn = document.createElement("button");
+            expBtn.type = "button";
+            expBtn.className = "expand-btn";
+            expBtn.textContent = "Ver mais " + (orderedSkus.length - shown) + " itens com foto";
+            expBtn.addEventListener("click", function () {
+              for (let i = shown; i < orderedSkus.length; i++) {
+                skuGrid.appendChild(createSkuTile(orderedSkus[i], c));
+              }
+              shown = orderedSkus.length;
+              expBtn.remove();
+            });
+            bodyEl.appendChild(expBtn);
+          }
+
+          const ruleBox = document.createElement("details");
+          ruleBox.className = "rule-box";
+          ruleBox.innerHTML =
+            '<summary><span>Regra do combo &amp; exposição</span><span>▾</span></summary>' +
+            '<p>' + escapeHtml(c.rule) + ' Confira sempre a lista completa no Mapa Varejo.</p>';
+          bodyEl.appendChild(ruleBox);
+
+          frag.appendChild(card);
+        });
+        els.grid.appendChild(frag);
+      }
+
+      function setTab(tab) {
+        const isCombos = tab === "combos";
+        els.viewCombos.hidden = !isCombos;
+        els.viewGuia.hidden = isCombos;
+        if (els.searchBox) els.searchBox.hidden = !isCombos;
+        if (els.chipsRow) els.chipsRow.hidden = !isCombos;
+        els.tabCombos.classList.toggle("active", isCombos);
+        els.tabGuia.classList.toggle("active", !isCombos);
+        els.mTabCombos.classList.toggle("active", isCombos);
+        els.mTabGuia.classList.toggle("active", !isCombos);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderChecklist() {
+        let state = {};
+        try { state = JSON.parse(localStorage.getItem(CHK_KEY) || "{}") || {}; } catch (_e) {}
+        let doneCount = 0;
+        els.chkList.innerHTML = CHECKLIST_ITEMS.map(function (txt, idx) {
+          const checked = Boolean(state[idx]);
+          if (checked) doneCount++;
+          return (
+            '<label class="chk-item' + (checked ? " done" : "") + '">' +
+              '<input type="checkbox" data-idx="' + idx + '"' + (checked ? " checked" : "") + ' />' +
+              '<span>' + escapeHtml(txt) + '</span>' +
+            '</label>'
+          );
+        }).join("");
+        els.chkProgress.textContent = doneCount + "/" + CHECKLIST_ITEMS.length;
+
+        els.chkList.querySelectorAll("input[type='checkbox']").forEach(function (cb) {
+          cb.addEventListener("change", function () {
+            state[cb.dataset.idx] = cb.checked;
+            try { localStorage.setItem(CHK_KEY, JSON.stringify(state)); } catch (_e) {}
+            renderChecklist();
+          });
+        });
+      }
+
+      function syncThemeLabel() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        els.themeLabel.textContent = isDark ? "Claro" : "Escuro";
+        const m = document.getElementById("meta-theme-color");
+        if (m) m.setAttribute("content", isDark ? "#0a0b0e" : "#e11d3f");
+      }
+
+      els.themeBtn.addEventListener("click", function () {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          try { localStorage.setItem("cent_sku_theme_v1", "light"); } catch (_e) {}
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          try { localStorage.setItem("cent_sku_theme_v1", "dark"); } catch (_e) {}
+        }
+        syncThemeLabel();
+      });
+
+      els.tabCombos.addEventListener("click", function () { setTab("combos"); });
+      els.tabGuia.addEventListener("click", function () { setTab("guia"); });
+      els.mTabCombos.addEventListener("click", function () { setTab("combos"); });
+      els.mTabGuia.addEventListener("click", function () { setTab("guia"); });
+
+      if (els.q) {
+        els.q.addEventListener("input", function () {
+          query = els.q.value;
+          if (els.clearBtn) els.clearBtn.hidden = !query;
+          renderCombos();
+        });
+      }
+      if (els.clearBtn) {
+        els.clearBtn.addEventListener("click", function () {
+          if (els.q) els.q.value = "";
+          query = "";
+          els.clearBtn.hidden = true;
+          renderCombos();
+          if (els.q) els.q.focus();
+        });
+      }
+
+      if (els.chipsRow) {
+        els.chipsRow.addEventListener("click", function (ev) {
+          const btn = ev.target.closest(".chip");
+          if (!btn) return;
+          if (btn.dataset.mech === "leve3") {
+            onlyLeve3 = !onlyLeve3;
+            btn.classList.toggle("active", onlyLeve3);
+          } else if (btn.dataset.sector) {
+            activeSector = btn.dataset.sector;
+            els.chipsRow.querySelectorAll("[data-sector]").forEach(function (b) {
+              b.classList.toggle("active", b.dataset.sector === activeSector);
+            });
+          }
+          renderCombos();
+        });
+      }
+
+      els.modalCopyBtn.addEventListener("click", function () {
+        if (currentModalSku) copySku(currentModalSku, els.modalCopyBtn);
+      });
+      els.modalCloseBtn.addEventListener("click", function () { els.modal.hidden = true; });
+      els.modal.addEventListener("click", function (ev) {
+        if (ev.target === els.modal) els.modal.hidden = true;
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !els.modal.hidden) els.modal.hidden = true;
+      });
+
+      els.statTotal.textContent = String(COMBOS.length);
+      els.tabCount.textContent = String(COMBOS.length);
+      syncThemeLabel();
+      updateCampaignDays();
+      renderCombos();
+      renderChecklist();
+    })();
+  </script>
+  <script src="js/firebase-config.js?v=2" defer></script>
+  <script src="js/analytics.js?v=4" defer></script>
+</body>
+</html>

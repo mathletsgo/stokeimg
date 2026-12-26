@@ -987,7 +987,7 @@ const PUBLIC_ASSETS = [
   "gerador.html",
   "css/gerador.css",
   "js/gerador.js",
-  "combos-natal.html",
+  "combos-loja.html",
   "ruptura-loja.html",
   "cronograma.html",
   "cronograma-data.js",

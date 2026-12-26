@@ -3881,8 +3881,9 @@ html[data-theme="dark"] .settings-head-icon {
 }
 
 .settings-row[hidden],
-.settings-toggle-btn[hidden] {
-  display: none;
+.settings-toggle-btn[hidden],
+.theme-toggle-btn[hidden] {
+  display: none !important;
 }
 
 .settings-row:hover {

@@ -17,16 +17,11 @@
   <script>
     (function () {
       try {
-        // Modo Escuro (dark) como padrão; muda para claro apenas se o usuário salvou "light"
-        var saved = localStorage.getItem("cent_sku_theme_v1");
+        // Tema claro fixo em todo o aplicativo
+        document.documentElement.removeAttribute("data-theme");
+        localStorage.removeItem("cent_sku_theme_v1");
         var meta = document.getElementById("meta-theme-color");
-        if (saved === "light") {
-          document.documentElement.removeAttribute("data-theme");
-          if (meta) meta.setAttribute("content", "#e11d3f");
-        } else {
-          document.documentElement.setAttribute("data-theme", "dark");
-          if (meta) meta.setAttribute("content", "#0a0b0e");
-        }
+        if (meta) meta.setAttribute("content", "#e11d3f");
         if (localStorage.getItem("cent_sku_density_v1") === "compact") {
           document.documentElement.setAttribute("data-density", "compact");
         }
@@ -36,7 +31,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=44" />
+  <link rel="stylesheet" href="css/style.css?v=45" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -128,11 +123,11 @@
         </a>
 
         <a
-          href="./combos-natal.html"
+          href="./combos-loja.html"
           id="open-combos-link"
           class="kebab-menu-item"
           role="menuitem"
-          title="Abrir Combos Loja (ativos no período)"
+          title="Abrir Combos Loja (Mais Esporte nos seus planos)"
         >
           <span class="kebab-item-icon is-combos" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -145,7 +140,7 @@
           </span>
           <span class="kebab-item-text">
             <span class="kebab-item-title">Combos Loja</span>
-            <span class="kebab-item-sub">Ofertas e combos ativos</span>
+            <span class="kebab-item-sub">Mais Esporte · 16 combos ativos</span>
           </span>
           <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"></polyline>
@@ -240,7 +235,7 @@
           </span>
           <span class="kebab-item-text">
             <span class="kebab-item-title">Configurações</span>
-            <span class="kebab-item-sub">Tema, grade, CSV e app</span>
+            <span class="kebab-item-sub">Grade, densidade, CSV e app</span>
           </span>
           <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"></polyline>
@@ -532,7 +527,7 @@
         class="footer-version-btn"
         title="Ver histórico de atualizações e novidades da versão"
       >
-        <span id="footer-version-text" class="footer-version-label">v4.8</span>
+        <span id="footer-version-text" class="footer-version-label">v4.9</span>
       </button>
     </span>
   </footer>
@@ -670,17 +665,19 @@
           <span id="settings-sku-total" class="settings-stat-badge">— SKUs</span>
         </div>
 
-        <div class="settings-row">
+        <div class="settings-row" hidden>
           <div class="settings-row-info">
             <strong class="settings-row-title">Tema do aplicativo</strong>
-            <span class="settings-row-desc">Alternar entre modo escuro e modo claro</span>
+            <span class="settings-row-desc">Tema claro fixo</span>
           </div>
           <button
             type="button"
             id="theme-toggle-btn"
             class="settings-toggle-btn theme-toggle-btn"
-            aria-label="Alternar tema escuro ou claro"
-            title="Alternar modo escuro / claro"
+            disabled
+            hidden
+            aria-label="Tema claro fixo"
+            title="Tema claro fixo"
           >
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -826,7 +823,7 @@
           </span>
           <div>
             <h3 id="changelog-modal-title" class="settings-modal-title">Atualizações do BuscaSKU</h3>
-            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.8</span>
+            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.9</span>
           </div>
         </div>
         <button type="button" id="changelog-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar notas da versão">&times;</button>
@@ -843,8 +840,8 @@
   <script src="catalogo.js?v=21"></script>
   <script src="js/qrcode.js?v=17"></script>
   <script src="js/barcode.js?v=1"></script>
-  <script src="js/app.js?v=40"></script>
+  <script src="js/app.js?v=42"></script>
   <script src="js/firebase-config.js?v=2" defer></script>
-  <script src="js/analytics.js?v=3" defer></script>
+  <script src="js/analytics.js?v=4" defer></script>
 </body>
 </html>

@@ -65,7 +65,7 @@
       if (path.includes("painel-acessos")) return "";
       if (path.includes("separacao")) return "oms";
       if (path.includes("gerador")) return "gerador";
-      if (path.includes("combos-natal")) return "combos";
+      if (path.includes("combos-loja") || path.includes("combos-natal")) return "combos";
       if (path.includes("ruptura-loja")) return "ruptura";
       if (path.includes("cronograma")) return "cronograma";
       return "catalogo";

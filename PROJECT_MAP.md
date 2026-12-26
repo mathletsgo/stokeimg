@@ -45,7 +45,7 @@ Catálogo BuscaSKU (index.html / app.js / style.css)
 | `js/qrcode.js` | Gerador local de QR Code para o modal do produto e página do gerador. | Raramente. |
 | `js/barcode.js` | Gerador local de Código de Barras puro (Code 128 + EAN-13, SVG e Canvas, zero dependências). | Ajustes de codificação ou layout de barras. |
 | `gerador.html`, `js/gerador.js`, `css/gerador.css` | Tela **Gerador Livre** de Código de Barras e QR Code (busca no catálogo, PNG, impressão térmica/A4 e histórico). | Melhorias no gerador livre ou etiquetas. |
-| `combos-natal.html` | Tela **Combos Loja** (catálogo sazonal de combos ativos na loja + Guia OM / VM, atualizado periodicamente). | Adicionar, remover ou editar combos ativos. |
+| `combos-loja.html` | Tela **Combos Loja** (campanha vigente *Mais Esporte nos seus planos*: 16 combos ativos + Guia OM / VM + Checklist). | Atualizar quando mudar a campanha de combos. |
 | `ruptura-loja.html` | Tela **Reposição / Ruptura Loja** (bundle standalone integrado do projeto `RUPTURA LOJA`: importação de `.xlsx`/`.xls`/`.csv` do Mojix, leitor de código de barras, filtros por categoria/modalidade/marca e histórico em IndexedDB). | Reexportar bundle offline de `RUPTURA LOJA` quando houver atualizações. |
 | `sw.js` | Service Worker offline-first. **Sempre incrementar `STATIC_CACHE` ao alterar JS/CSS/HTML.** | A cada release web. |
 | `scripts/build-data.js` | Lê `.csv`/`.xlsx` de `planilhas/` e raiz → gera `catalogo.js` e copia os assets públicos para `dist/`. | Atualizar catálogo ou lista de assets públicos (`PUBLIC_ASSETS`). |

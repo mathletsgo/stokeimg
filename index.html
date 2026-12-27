@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR" data-theme="dark" data-page="catalogo">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -17,11 +17,16 @@
   <script>
     (function () {
       try {
-        // Tema claro fixo em todo o aplicativo
-        document.documentElement.removeAttribute("data-theme");
-        localStorage.removeItem("cent_sku_theme_v1");
+        // Modo Escuro (dark) como padrão; muda para claro apenas se o usuário salvou "light"
+        var saved = localStorage.getItem("cent_sku_theme_v1");
         var meta = document.getElementById("meta-theme-color");
-        if (meta) meta.setAttribute("content", "#e11d3f");
+        if (saved === "light") {
+          document.documentElement.removeAttribute("data-theme");
+          if (meta) meta.setAttribute("content", "#e11d3f");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          if (meta) meta.setAttribute("content", "#0a0b0e");
+        }
         if (localStorage.getItem("cent_sku_density_v1") === "compact") {
           document.documentElement.setAttribute("data-density", "compact");
         }
@@ -235,7 +240,7 @@
           </span>
           <span class="kebab-item-text">
             <span class="kebab-item-title">Configurações</span>
-            <span class="kebab-item-sub">Grade, densidade, CSV e app</span>
+            <span class="kebab-item-sub">Tema, grade, densidade, CSV e app</span>
           </span>
           <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"></polyline>
@@ -527,7 +532,7 @@
         class="footer-version-btn"
         title="Ver histórico de atualizações e novidades da versão"
       >
-        <span id="footer-version-text" class="footer-version-label">v4.9</span>
+        <span id="footer-version-text" class="footer-version-label">v4.10</span>
       </button>
     </span>
   </footer>
@@ -665,19 +670,17 @@
           <span id="settings-sku-total" class="settings-stat-badge">— SKUs</span>
         </div>
 
-        <div class="settings-row" hidden>
+        <div class="settings-row">
           <div class="settings-row-info">
             <strong class="settings-row-title">Tema do aplicativo</strong>
-            <span class="settings-row-desc">Tema claro fixo</span>
+            <span class="settings-row-desc">Alternar entre modo escuro e modo claro</span>
           </div>
           <button
             type="button"
             id="theme-toggle-btn"
             class="settings-toggle-btn theme-toggle-btn"
-            disabled
-            hidden
-            aria-label="Tema claro fixo"
-            title="Tema claro fixo"
+            aria-label="Alternar tema escuro ou claro"
+            title="Alternar modo escuro / claro"
           >
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -823,7 +826,7 @@
           </span>
           <div>
             <h3 id="changelog-modal-title" class="settings-modal-title">Atualizações do BuscaSKU</h3>
-            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.9</span>
+            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.10</span>
           </div>
         </div>
         <button type="button" id="changelog-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar notas da versão">&times;</button>
@@ -840,7 +843,7 @@
   <script src="catalogo.js?v=21"></script>
   <script src="js/qrcode.js?v=17"></script>
   <script src="js/barcode.js?v=1"></script>
-  <script src="js/app.js?v=42"></script>
+  <script src="js/app.js?v=43"></script>
   <script src="js/firebase-config.js?v=2" defer></script>
   <script src="js/analytics.js?v=4" defer></script>
 </body>

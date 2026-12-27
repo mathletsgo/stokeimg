@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR" data-theme="dark" data-page="oms">
 
 <head>
   <meta charset="UTF-8" />
@@ -20,10 +20,15 @@
   <script>
     (function () {
       try {
-        document.documentElement.removeAttribute("data-theme");
-        localStorage.removeItem("cent_sku_theme_v1");
+        var saved = localStorage.getItem("cent_sku_theme_v1");
         var meta = document.getElementById("meta-theme-color");
-        if (meta) meta.setAttribute("content", "#e11d3f");
+        if (saved === "light") {
+          document.documentElement.removeAttribute("data-theme");
+          if (meta) meta.setAttribute("content", "#d90429");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          if (meta) meta.setAttribute("content", "#0f172a");
+        }
       } catch (_e) { }
     })();
   </script>
@@ -89,8 +94,8 @@
           </span>
         </button>
         <div class="brand-actions-right">
-          <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" disabled hidden
-            aria-label="Tema claro fixo" title="Tema claro fixo">
+          <button type="button" id="theme-toggle-btn" class="theme-toggle-btn"
+            aria-label="Alternar tema escuro ou claro" title="Alternar modo escuro / claro">
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>

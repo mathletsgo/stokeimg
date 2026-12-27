@@ -61,6 +61,12 @@
 
   function detectPage() {
     try {
+      const attr =
+        document.documentElement &&
+        document.documentElement.getAttribute("data-page");
+      if (attr) {
+        return attr === "none" ? "" : attr;
+      }
       const path = String(window.location.pathname || "").toLowerCase();
       if (path.includes("painel-acessos")) return "";
       if (path.includes("separacao")) return "oms";

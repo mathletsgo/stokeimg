@@ -975,7 +975,38 @@ if (cronogramaXlsxFiles.length > 0) {
 // Monta a pasta publica isolada "dist/" para deploy seguro na Vercel
 // (nao publica planilhas CSV brutas nem scripts de build)
 const DIST_DIR = path.join(ROOT_DIR, "dist");
+fs.rmSync(DIST_DIR, { recursive: true, force: true });
 fs.mkdirSync(DIST_DIR, { recursive: true });
+
+// Rotas internas ofuscadas no build de producao (fontes mantem nomes legiveis no workspace)
+const OBFUSCATED_ROUTES = {
+  "separacao.html": "v7k4m9x2q8.html",
+  "gerador.html": "n3r8t5w1p6.html",
+  "combos-loja.html": "h9d2f6y4b7.html",
+  "ruptura-loja.html": "z5c1j8s3v2.html",
+  "cronograma.html": "q8m4w7k2n9.html",
+  "painel-acessos.html": "x6p9b3r7t4.html",
+};
+
+const ROUTE_REWRITE_TARGETS = new Set([
+  "index.html",
+  "separacao.html",
+  "gerador.html",
+  "combos-loja.html",
+  "cronograma.html",
+  "painel-acessos.html",
+  "js/app.js",
+  "js/separacao.js",
+  "sw.js",
+]);
+
+function rewriteObfuscatedRoutes(content) {
+  let out = content;
+  for (const [origFile, obfFile] of Object.entries(OBFUSCATED_ROUTES)) {
+    out = out.split(origFile).join(obfFile);
+  }
+  return out;
+}
 
 const PUBLIC_ASSETS = [
   "index.html",
@@ -1007,10 +1038,16 @@ const PUBLIC_ASSETS = [
 for (const asset of PUBLIC_ASSETS) {
   const src = path.join(ROOT_DIR, asset);
   if (fs.existsSync(src)) {
-    const dest = path.join(DIST_DIR, asset);
+    const outAsset = OBFUSCATED_ROUTES[asset] || asset;
+    const dest = path.join(DIST_DIR, outAsset);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(src, dest);
+    if (ROUTE_REWRITE_TARGETS.has(asset)) {
+      const raw = fs.readFileSync(src, "utf8");
+      fs.writeFileSync(dest, rewriteObfuscatedRoutes(raw), "utf8");
+    } else {
+      fs.copyFileSync(src, dest);
+    }
   }
 }
 
-console.log(`Pasta dist/ pronta para deploy na Vercel (${PUBLIC_ASSETS.length} arquivos publicos).`);
+console.log(`Pasta dist/ pronta para deploy na Vercel (${PUBLIC_ASSETS.length} arquivos publicos, ${Object.keys(OBFUSCATED_ROUTES).length} rotas ofuscadas).`);

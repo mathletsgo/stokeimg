@@ -1,6 +1,5 @@
 /* BuscaSKU — Service Worker Offline-First (PWA) */
-const STATIC_CACHE = "buscasku-static-v98";
-const IMG_CACHE = "buscasku-img-v1";
+const STATIC_CACHE = "buscasku-static-v100";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -44,7 +43,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== STATIC_CACHE && k !== IMG_CACHE)
+            .filter((k) => k !== STATIC_CACHE)
             .map((k) => caches.delete(k))
         )
       )
@@ -58,26 +57,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Cache inteligente para fotos da CDN Centauro
-  if (url.hostname === "imgcentauro-a.akamaihd.net") {
-    event.respondWith(
-      caches.open(IMG_CACHE).then((cache) =>
-        cache.match(req).then((cached) => {
-          if (cached) return cached;
-          return fetch(req)
-            .then((res) => {
-              if (res && (res.ok || res.type === "opaque")) {
-                cache.put(req, res.clone()).catch(() => {});
-              }
-              return res;
-            })
-            .catch(() => cached || Response.error());
-        })
-      )
-    );
-    return;
-  }
-
+  // Fotos cross-origin (ex.: CDN Centauro) ficam sob o cache HTTP nativo do navegador:
+  // salvar respostas opacas no Cache Storage infla a cota do site (~7 MB por imagem no Chrome).
   // Apenas requisições da própria origem
   if (url.origin !== self.location.origin) return;
 
@@ -129,12 +110,13 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetUrl =
     (event.notification.data && event.notification.data.url) || "./separacao.html";
+  const sepSlug = "separacao.html".replace(/\.html$/i, "");
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
         for (const client of clientList) {
-          if (client.url && client.url.includes("separacao.html") && "focus" in client) {
+          if (client.url && client.url.includes(sepSlug) && "focus" in client) {
             return client.focus();
           }
         }

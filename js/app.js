@@ -2776,14 +2776,33 @@
       });
     }
 
-    // Tema claro fixo (modo escuro desativado)
-    document.documentElement.removeAttribute("data-theme");
-    if (els.metaThemeColor) {
-      els.metaThemeColor.setAttribute("content", "#e11d3f");
+    // Alternar Modo Dark / Light
+    function syncThemeButtonLabel() {
+      const lbl = document.getElementById("theme-toggle-label");
+      if (!lbl) return;
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      lbl.textContent = isDark ? "Escuro" : "Claro";
     }
-    try {
-      if (window.localStorage) window.localStorage.removeItem(STORAGE_THEME_KEY);
-    } catch (_e) {}
+    syncThemeButtonLabel();
+
+    if (els.themeToggleBtn) {
+      els.themeToggleBtn.addEventListener("click", function () {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const nextTheme = isDark ? "light" : "dark";
+        if (nextTheme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+        }
+        if (els.metaThemeColor) {
+          els.metaThemeColor.setAttribute("content", nextTheme === "dark" ? "#0a0b0e" : "#e11d3f");
+        }
+        try {
+          if (window.localStorage) window.localStorage.setItem(STORAGE_THEME_KEY, nextTheme);
+        } catch (_e) {}
+        syncThemeButtonLabel();
+      });
+    }
 
     // Alternar Densidade dos Cards (Padrão / Compacto)
     if (els.toggleDensityBtn) {
@@ -3494,8 +3513,17 @@
     });
   }
 
-  const APP_VERSION = "v4.9";
+  const APP_VERSION = "v4.10";
   const APP_RELEASES = [
+    {
+      version: "v4.10",
+      date: "26/12/2026",
+      title: "Otimização de Armazenamento & Tema Noturno",
+      changes: [
+        { type: "fix", text: "Corrigido consumo excessivo de armazenamento em Cookies e dados do site removendo o cache de imagens opacas da CDN no Service Worker (que inflava ~7 MB por foto no Chrome) e limpando automaticamente o cache antigo." },
+        { type: "improved", text: "Tema noturno restaurado no Catálogo, OMS LOJA, Gerador e Cronograma (mantendo apenas Combos Loja em tema claro)." },
+      ],
+    },
     {
       version: "v4.9",
       date: "26/12/2026",

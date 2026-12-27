@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-page="combos">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -17,7 +17,6 @@
     (function () {
       try {
         document.documentElement.removeAttribute("data-theme");
-        localStorage.removeItem("cent_sku_theme_v1");
         var m = document.getElementById("meta-theme-color");
         if (m) m.setAttribute("content", "#e11d3f");
       } catch (_e) {}

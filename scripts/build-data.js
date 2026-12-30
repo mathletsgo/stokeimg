@@ -1035,6 +1035,7 @@ const PUBLIC_ASSETS = [
   "js/barcode.js",
   "catalogo.js",
   "logo.svg",
+  "og-cover.jpg",
   "manifest.json",
   "sw.js",
 ];

@@ -101,28 +101,101 @@
   let lastScrollY = 0;
   let ignoreScrollUntil = 0;
 
+  const SEARCH_STOP_WORDS = new Set([
+    "de", "da", "do", "das", "dos", "para", "pra", "com",
+    "e", "o", "a", "os", "as", "um", "uma", "em", "no", "na",
+    "tam", "tamanho", "cod", "codigo",
+  ]);
+
   const STORE_SYNONYMS = {
     fut: ["futsal"],
     soc: ["society"],
     masc: ["masculino"],
+    masculina: ["masculino"],
     fem: ["feminino"],
+    feminina: ["feminino"],
     inf: ["infantil"],
     juv: ["infantil"],
+    kids: ["infantil"],
+    crianca: ["infantil"],
     pb: ["preto", "branco"],
+    pto: ["preto"],
+    preta: ["preto"],
+    pretas: ["preto"],
+    pretos: ["preto"],
+    bco: ["branco"],
+    branca: ["branco"],
+    brancas: ["branco"],
+    brancos: ["branco"],
+    vm: ["vermelho"],
+    vermelha: ["vermelho"],
+    vermelhas: ["vermelho"],
+    az: ["azul"],
+    azuis: ["azul"],
+    vd: ["verde"],
+    verdes: ["verde"],
+    cz: ["cinza"],
+    amarela: ["amarelo"],
+    roxa: ["roxo"],
+    roxas: ["roxo"],
     cj: ["conjunto"],
     chut: ["chuteira"],
     berm: ["bermuda"],
     cam: ["camiseta"],
     molet: ["moletom"],
+    reg: ["regata"],
+    jaq: ["jaqueta"],
+    leg: ["legging"],
+    ten: ["tenis"],
+    chin: ["chinelo"],
+    moch: ["mochila"],
+    gar: ["garrafa"],
+    nb: ["new", "balance"],
+    ua: ["under", "armour"],
+    oly: ["olympikus"],
+    fla: ["flamengo"],
+    spfc: ["sao", "paulo"],
+    cor: ["corinthians"],
+    pal: ["palmeiras"],
+    grem: ["gremio"],
+    cru: ["cruzeiro"],
+    bot: ["botafogo"],
+    flu: ["fluminense"],
+    galo: ["atletico", "mineiro"],
+    psg: ["paris"],
+    drifit: ["dri", "fit"],
+    dryfit: ["dry", "fit"],
+    airmax: ["air", "max"],
+    airforce: ["air", "force"],
+    allstar: ["all", "star"],
+    evosl: ["evo", "sl"],
+    cortavento: ["corta", "vento"],
   };
 
   function expandStoreSynonyms(tokens) {
+    // Remove preposições/palavras de ligação apenas se sobrar ao menos 1 termo útil
+    const meaningful = tokens.filter((t) => !SEARCH_STOP_WORDS.has(t));
+    const source = meaningful.length > 0 ? meaningful : tokens;
     const out = [];
-    for (let i = 0; i < tokens.length; i++) {
-      const tok = tokens[i];
+    for (let i = 0; i < source.length; i++) {
+      const tok = source[i];
       const mapped = STORE_SYNONYMS[tok];
       if (mapped) {
         for (let m = 0; m < mapped.length; m++) out.push(mapped[m]);
+        continue;
+      }
+      // Separa modelo+número grudados (ex.: pegasus41 -> pegasus 41, vapor17 -> vapor 17), preservando SKUs
+      const glued = !/^\d/.test(tok) && !/^m[0-9a-z]{5,}$/i.test(tok)
+        ? tok.match(/^([a-z]{3,})(\d{1,3})$/)
+        : null;
+      if (glued) {
+        const prefixMapped = STORE_SYNONYMS[glued[1]];
+        if (prefixMapped) {
+          for (let m = 0; m < prefixMapped.length; m++) out.push(prefixMapped[m]);
+        } else {
+          out.push(glued[1]);
+        }
+        out.push(glued[2]);
       } else {
         out.push(tok);
       }
@@ -913,12 +986,20 @@
     const catNorm = normalizeText(p.categoria);
 
     let publicoTerms = " " + normalizeText(p.publico);
-    if (p.publico === "Infantil") publicoTerms += " juvenil kids";
-    else if (p.publico === "Feminino") publicoTerms += " feminina mulher";
-    else if (p.publico === "Masculino") publicoTerms += " masculina homem";
+    if (p.publico === "Infantil") publicoTerms += " juvenil kids inf juv";
+    else if (p.publico === "Feminino") publicoTerms += " feminina mulher fem";
+    else if (p.publico === "Masculino") publicoTerms += " masculina homem masc";
+
+    // Expande abreviações comuns no nome do produto (ex.: FEM/MASC/INF/PTO/BCO) para casar com busca por extenso
+    let extraTerms = "";
+    if (/\bfem\b/.test(p.nomeNorm)) extraTerms += " feminino feminina";
+    if (/\bmasc\b/.test(p.nomeNorm)) extraTerms += " masculino masculina";
+    if (/\b(inf|juv)\b/.test(p.nomeNorm)) extraTerms += " infantil juvenil kids";
+    if (/\bpto\b/.test(p.nomeNorm)) extraTerms += " preto";
+    if (/\bbco\b/.test(p.nomeNorm)) extraTerms += " branco";
 
     p.primaryWords = extractCleanWords(
-      [p.nomeNorm, p.modeloNorm, p.marcaNorm, p.corNorm, p.setorNorm, catNorm].join(" ") + publicoTerms
+      [p.nomeNorm, p.modeloNorm, p.marcaNorm, p.corNorm, p.setorNorm, catNorm].join(" ") + publicoTerms + extraTerms
     );
     const nw = extractCleanWords(p.nomeNorm + " " + p.modeloNorm);
     p.nomeWordsSet = new Set(nw);
@@ -952,7 +1033,6 @@
 
     for (let i = 0; i < allProducts.length; i++) {
       const p = allProducts[i];
-      if (hideMarketplace && p.isMarketplace) continue;
       productBySku.set(p.codigo, p);
 
       let group8 = siblingsByBase8.get(p.codigoBase8);

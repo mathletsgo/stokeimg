@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" id="meta-theme-color" content="#0a0b0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=12" />
+  <link rel="apple-touch-icon" href="logo.svg?v=12" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <title>Sobre o BuscaSKU — Guia de Loja, Caixa e RFID</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("cent_sku_theme_v1");
+        var meta = document.getElementById("meta-theme-color");
+        if (saved === "light") {
+          document.documentElement.removeAttribute("data-theme");
+          if (meta) meta.setAttribute("content", "#e11d3f");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          if (meta) meta.setAttribute("content", "#0a0b0e");
+        }
+        var motionPref = localStorage.getItem("cent_sku_motion_v1");
+        if (motionPref === "reduced") {
+          document.documentElement.setAttribute("data-motion", "reduced");
+        }
+      } catch (_e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=46" />
+  <link rel="stylesheet" href="css/sobre.css?v=1" />
+</head>
+
+<body class="sobre-body">
+  <header class="top-header sobre-header" id="top-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <a href="./index.html" class="brand-title-group" title="Voltar para o Catálogo BuscaSKU" aria-label="BuscaSKU — Voltar ao catálogo">
+          <img src="logo.svg?v=7" alt="Logo BuscaSKU" class="brand-logo-img" width="34" height="34" />
+          <div class="brand-wordmark-wrap">
+            <h1 class="brand-title">BUSCA<span class="brand-title-accent">SKU</span></h1>
+            <p class="brand-subtitle">Sobre o app · Fluxo de loja, caixa e RFID</p>
+          </div>
+        </a>
+        <div class="brand-actions-right">
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle-btn"
+            aria-label="Alternar tema escuro ou claro"
+            title="Alternar modo escuro / claro"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+          <a href="./index.html" class="mode-toggle-pill sobre-nav-pill">Catálogo</a>
+        </div>
+      </div>
+    </div>
+    <div class="sobre-progress-rail" aria-hidden="true">
+      <div class="sobre-progress-bar" id="sobre-progress-bar"></div>
+    </div>
+  </header>
+
+  <main class="sobre-main">
+    <!-- 1. HERO EDITORIAL ASSIMÉTRICO -->
+    <section class="sobre-hero" aria-labelledby="sobre-hero-title">
+      <div class="sobre-hero-copy" data-reveal style="--reveal-i: 0">
+        <p class="sobre-eyebrow">GUIA RÁPIDO DE LOJA · CAIXA · PDV · RFID</p>
+        <h2 id="sobre-hero-title" class="sobre-hero-title">
+          Peça sem etiqueta? Acha a foto, <span class="sobre-accent">bipa o código</span> e segue o atendimento.
+        </h2>
+        <p class="sobre-hero-lead">
+          O BuscaSKU nasceu para resolver um aperto real do dia a dia na loja: localizar o SKU certinho em segundos no PC do caixa ou no celular, passar a venda no PDV e recodificar a etiqueta RFID sem travar a fila nem perder tempo caçando peça igual no salão.
+        </p>
+        <div class="sobre-hero-actions">
+          <a href="./index.html" class="sobre-btn sobre-btn-primary">
+            <span>Abrir o Catálogo</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+          <a href="#fluxo" class="sobre-btn sobre-btn-secondary">
+            <span>Ver na prática</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Etiqueta Técnica Operacional com Code 128 real -->
+      <aside class="sobre-spec-ticket" aria-label="Resumo técnico operacional do BuscaSKU" data-reveal style="--reveal-i: 1">
+        <div class="spec-ticket-head">
+          <span class="spec-ticket-code">BUSCASKU // SPEC DE LOJA</span>
+          <span class="spec-ticket-state">OFFLINE READY</span>
+        </div>
+        <dl class="spec-ticket-rows">
+          <div class="spec-ticket-row">
+            <dt>NO CAIXA / PDV</dt>
+            <dd>Code 128 vetorial na tela</dd>
+          </div>
+          <div class="spec-ticket-row">
+            <dt>NOVO RFID</dt>
+            <dd>QR Code p/ coletor RFID</dd>
+          </div>
+          <div class="spec-ticket-row">
+            <dt>ONDE RODA</dt>
+            <dd>PC do caixa · Celular (PWA)</dd>
+          </div>
+          <div class="spec-ticket-row">
+            <dt>CONEXÃO</dt>
+            <dd>Funciona mesmo sem Wi-Fi</dd>
+          </div>
+        </dl>
+        <div class="spec-ticket-plate">
+          <div id="hero-ticket-barcode" class="spec-ticket-barcode" aria-label="Código de barras ilustrativo BUSCASKU"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 2. FLUXO INTERATIVO GUIADO PELO SCROLL -->
+    <section id="fluxo" class="sobre-section sobre-flow-section" aria-labelledby="sobre-flow-title">
+      <header class="sobre-section-head" data-reveal>
+        <p class="sobre-chapter-tag">01 / NA PRÁTICA NO CAIXA E NO SALÃO</p>
+        <h2 id="sobre-flow-title" class="sobre-section-title">Do produto sem etiqueta ao PDV e ao RFID em segundos</h2>
+        <p class="sobre-section-sub">
+          Role a página ou toque em qualquer etapa abaixo para ver o fluxo funcionando ao vivo — com Código de Barras e QR Code reais gerados na hora.
+        </p>
+      </header>
+
+      <!-- Navegação rápida das etapas no mobile -->
+      <div class="flow-mobile-pills" role="tablist" aria-label="Etapas do fluxo na loja">
+        <button type="button" class="flow-pill is-active" data-step-btn="1" role="tab" aria-selected="true">01 Sem tag</button>
+        <button type="button" class="flow-pill" data-step-btn="2" role="tab" aria-selected="false">02 Busca</button>
+        <button type="button" class="flow-pill" data-step-btn="3" role="tab" aria-selected="false">03 PDV</button>
+        <button type="button" class="flow-pill" data-step-btn="4" role="tab" aria-selected="false">04 RFID</button>
+      </div>
+
+      <div class="sobre-flow-grid">
+        <!-- Coluna narrativa (scroll trigger) -->
+        <ol class="flow-steps" aria-label="Passo a passo no atendimento">
+          <li class="flow-step is-active" data-step="1" tabindex="0" role="button" aria-current="step">
+            <div class="flow-step-head">
+              <span class="flow-step-num">01</span>
+              <span class="flow-step-meta">SALÃO, PROVADOR OU CAIXA</span>
+            </div>
+            <h3 class="flow-step-title">Chegou peça sem etiqueta</h3>
+            <p class="flow-step-text">
+              Cliente saiu do provador com uma camiseta sem tag, a etiqueta caiu no salão ou o tênis chegou no caixa sem código. Em vez de sair correndo atrás de outra peça igual para copiar o número, você resolve direto na tela.
+            </p>
+            <span class="flow-step-tag">Sem parar o atendimento</span>
+          </li>
+
+          <li class="flow-step" data-step="2" tabindex="0" role="button">
+            <div class="flow-step-head">
+              <span class="flow-step-num">02</span>
+              <span class="flow-step-meta">BUSCA NO PC DO CAIXA OU CELULAR</span>
+            </div>
+            <h3 class="flow-step-title">Digita o que você está vendo</h3>
+            <p class="flow-step-text">
+              No computador próximo aos PDVs ou no celular, digite o nome, a marca, a cor ou o tamanho — vale até atalho de loja, tipo <code>chut nike inf</code> ou <code>berm oxer G</code>. A foto real aparece e, no Modo Grade, você toca direto no tamanho certinho da peça.
+            </p>
+            <span class="flow-step-tag">Foto real + SKU + tamanho certinho</span>
+          </li>
+
+          <li class="flow-step" data-step="3" tabindex="0" role="button">
+            <div class="flow-step-head">
+              <span class="flow-step-num">03</span>
+              <span class="flow-step-meta">CARD DO PRODUTO · CAIXA / PDV</span>
+            </div>
+            <h3 class="flow-step-title">Código de Barras pronto para o PDV</h3>
+            <p class="flow-step-text">
+              Abriu o card do produto? O Código de Barras (Code 128) já nasce nítido na placa branca para bipar direto no leitor do PDV e fechar a venda rápido, sem digitar número errado nem travar a fila.
+            </p>
+            <span class="flow-step-tag">Bipa direto da tela no PDV</span>
+          </li>
+
+          <li class="flow-step" data-step="4" tabindex="0" role="button">
+            <div class="flow-step-head">
+              <span class="flow-step-num">04</span>
+              <span class="flow-step-meta">COLETOR RFID · NOVA ETIQUETA</span>
+            </div>
+            <h3 class="flow-step-title">Bipou o QR, codificou o RFID</h3>
+            <p class="flow-step-text">
+              Precisa recolocar a peça no salão? Troque para a aba QR Code no mesmo card, aponte o coletor RFID para a tela e codifique a nova etiqueta RFID na hora. Produto identificado, estoque certo e pronto para voltar para a arara.
+            </p>
+            <span class="flow-step-tag is-rfid">Etiqueta RFID pronta e aplicada</span>
+          </li>
+        </ol>
+
+        <!-- Palco Interativo Sticky -->
+        <div class="flow-stage-col">
+          <div class="sim-stage" id="sim-stage">
+            <div class="sim-stage-topbar">
+              <span class="sim-stage-label" id="sim-stage-label" aria-live="polite">ETAPA 01 · SITUAÇÃO NO CAIXA</span>
+              <span class="sim-stage-step-indicator" id="sim-stage-step-indicator">1 / 4</span>
+            </div>
+
+            <!-- Estado 1: Peça sem etiqueta -->
+            <div class="sim-view" data-sim-view="1">
+              <div class="sim-missing-tag-box">
+                <div class="sim-dashed-tag" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                    <line x1="3" y1="21" x2="21" y2="3"></line>
+                  </svg>
+                  <span>TAG AUSENTE</span>
+                </div>
+                <h4 class="sim-missing-title">Produto chegou no caixa sem etiqueta</h4>
+                <p class="sim-missing-desc">
+                  Sem código de barras no PDV e sem etiqueta RFID na peça. Em vez de parar o caixa, abra o BuscaSKU no computador ao lado.
+                </p>
+                <button type="button" class="sobre-btn sobre-btn-primary sim-advance-btn" data-goto-step="2">
+                  <span>Buscar no BuscaSKU</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Estado 2: Busca rápida & grade de tamanho -->
+            <div class="sim-view" data-sim-view="2" hidden>
+              <div class="sim-search-mock">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <span id="sim-search-query" class="sim-search-text">tenis nike revolution preto</span>
+              </div>
+
+              <div class="sim-presets" role="group" aria-label="Produtos de exemplo para testar">
+                <button type="button" class="sim-preset-btn is-active" data-preset="0">Tênis Nike</button>
+                <button type="button" class="sim-preset-btn" data-preset="1">Camisa Dry</button>
+                <button type="button" class="sim-preset-btn" data-preset="2">Bermuda Oxer</button>
+              </div>
+
+              <div class="sim-product-preview">
+                <div class="sim-product-head">
+                  <span class="sim-product-brand" id="sim-p-brand">NIKE</span>
+                  <span class="sim-product-cat" id="sim-p-cat">Calçados</span>
+                </div>
+                <h4 class="sim-product-name" id="sim-p-name">Tênis Nike Revolution 7 Masculino</h4>
+                <p class="sim-product-color" id="sim-p-color">Cor: Preto / Branco</p>
+
+                <div class="sim-sizes-wrap">
+                  <span class="sim-sizes-label">Toque no tamanho exato da peça:</span>
+                  <div class="sim-sizes-list" id="sim-sizes-list"></div>
+                </div>
+
+                <div class="sim-sku-strip">
+                  <div>
+                    <span class="sim-sku-tiny">SKU SELECIONADO</span>
+                    <strong class="sim-sku-val" id="sim-sku-preview">985741020041</strong>
+                  </div>
+                  <button type="button" class="sobre-btn sobre-btn-primary sim-mini-cta" data-goto-step="3">
+                    Abrir Barras / QR →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Estados 3 e 4: Painel Real PDV (Code 128) ↔ Coletor RFID (QR Code) -->
+            <div class="sim-view" data-sim-view="3" hidden>
+              <div class="sim-live-header">
+                <div>
+                  <span class="sim-live-prod-name" id="sim-live-name">Tênis Nike Revolution 7 Masculino</span>
+                  <div class="sim-live-sub">
+                    <span>Tam. <strong id="sim-live-size">41</strong></span>
+                    <span aria-hidden="true">·</span>
+                    <span class="sim-live-sku" id="sim-live-sku">985741020041</span>
+                  </div>
+                </div>
+                <button type="button" class="sim-copy-btn" id="sim-copy-sku-btn" title="Copiar SKU de exemplo">Copiar</button>
+              </div>
+
+              <!-- Micro-seletor de tamanho para testar o código mudando ao vivo -->
+              <div class="sim-live-sizes" id="sim-live-sizes" aria-label="Trocar tamanho ao vivo"></div>
+
+              <!-- Toggle Tátil PDV vs RFID -->
+              <div class="sim-mode-toggle" role="tablist" aria-label="Alternar entre Código de Barras e QR Code">
+                <button type="button" class="sim-mode-btn is-active" id="sim-mode-pdv" data-sim-mode="pdv" role="tab" aria-selected="true">
+                  Código de Barras · PDV
+                </button>
+                <button type="button" class="sim-mode-btn" id="sim-mode-rfid" data-sim-mode="rfid" role="tab" aria-selected="false">
+                  QR Code · Coletor RFID
+                </button>
+              </div>
+
+              <!-- Placa óptica branca de alto contraste -->
+              <div class="sim-optical-plate" id="sim-optical-plate">
+                <div id="sim-barcode-panel" class="sim-code-panel">
+                  <div id="sim-barcode-svg" class="sim-barcode-box"></div>
+                  <p class="sim-plate-caption">Bipe direto na tela com o leitor do caixa (PDV)</p>
+                </div>
+                <div id="sim-qr-panel" class="sim-code-panel" hidden>
+                  <div class="sim-qr-frame">
+                    <span class="sim-qr-corner tl" aria-hidden="true"></span>
+                    <span class="sim-qr-corner tr" aria-hidden="true"></span>
+                    <span class="sim-qr-corner bl" aria-hidden="true"></span>
+                    <span class="sim-qr-corner br" aria-hidden="true"></span>
+                    <div id="sim-qr-svg" class="sim-qr-box"></div>
+                  </div>
+                  <p class="sim-plate-caption is-rfid">Aponte o coletor RFID → codifique a etiqueta RFID na hora</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. RESUMIDÃO DAS FERRAMENTAS DA LOJA -->
+    <section id="ferramentas" class="sobre-section" aria-labelledby="sobre-tools-title">
+      <header class="sobre-section-head" data-reveal>
+        <p class="sobre-chapter-tag">02 / TUDO O QUE TEM NO BUSCASKU</p>
+        <h2 id="sobre-tools-title" class="sobre-section-title">As ferramentas que a equipe usa no turno</h2>
+        <p class="sobre-section-sub">
+          Além da busca de SKU no caixa, o menu Ferramentas reúne as telas operacionais do salão, estoque, OMS e VM.
+        </p>
+      </header>
+
+      <!-- Destaque horizontal: Catálogo Principal -->
+      <a href="./index.html" class="tool-lead-card" data-reveal>
+        <div class="tool-lead-left">
+          <span class="tool-lead-icon" aria-hidden="true">
+            <img src="logo.svg?v=7" alt="" width="28" height="28" />
+          </span>
+          <div>
+            <div class="tool-lead-meta">
+              <span class="tool-mono-tag is-primary">PRINCIPAL</span>
+              <span class="tool-mono-tag">OFFLINE · PWA</span>
+            </div>
+            <h3 class="tool-lead-title">Catálogo BuscaSKU</h3>
+            <p class="tool-lead-desc">
+              Busca rápida por SKU, nome, marca, cor ou tamanho. Agrupa a grade no mesmo card, oculta itens de marketplace por padrão, mostra foto real e gera Código de Barras e QR Code na hora.
+            </p>
+          </div>
+        </div>
+        <span class="tool-lead-arrow" aria-hidden="true">Abrir catálogo →</span>
+      </a>
+
+      <!-- Diretório operacional 2 colunas -->
+      <div class="tools-directory">
+        <a href="./separacao.html" class="tool-dir-item" data-reveal style="--reveal-i: 0">
+          <span class="kebab-item-icon is-oms" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </span>
+          <div class="tool-dir-body">
+            <div class="tool-dir-top">
+              <h3 class="tool-dir-title">OMS LOJA 0099</h3>
+              <span class="tool-mono-tag">SEPARAÇÃO AO VIVO</span>
+            </div>
+            <p class="tool-dir-desc">
+              Pedidos do Linx em tempo real (separação, retirada e tratamento), contagem de prazo/SLA, visão por SKU ou pedido, marcação em equipe e lista de rupturas pronta para o WhatsApp.
+            </p>
+          </div>
+          <span class="tool-dir-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a href="./gerador.html" class="tool-dir-item" data-reveal style="--reveal-i: 1">
+          <span class="kebab-item-icon is-gen" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+          </span>
+          <div class="tool-dir-body">
+            <div class="tool-dir-top">
+              <h3 class="tool-dir-title">Gerador Barras / QR</h3>
+              <span class="tool-mono-tag">ETIQUETAS</span>
+            </div>
+            <p class="tool-dir-desc">
+              Gera Code 128, EAN-13 e QR Code puxando do catálogo ou digitando qualquer código avulso. Baixa em PNG, imprime em térmica ou A4 e guarda histórico recente.
+            </p>
+          </div>
+          <span class="tool-dir-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a href="./combos-loja.html" class="tool-dir-item" data-reveal style="--reveal-i: 2">
+          <span class="kebab-item-icon is-combos" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 12 20 22 4 22 4 12"></polyline>
+              <rect x="2" y="7" width="20" height="5"></rect>
+              <line x1="12" y1="22" x2="12" y2="7"></line>
+              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+            </svg>
+          </span>
+          <div class="tool-dir-body">
+            <div class="tool-dir-top">
+              <h3 class="tool-dir-title">Combos Loja</h3>
+              <span class="tool-mono-tag">CAMPANHA</span>
+            </div>
+            <p class="tool-dir-desc">
+              Consulta rápida dos 16 combos ativos da campanha "Mais Esporte nos seus planos", com guia prático de OM e VM e checklist de montagem no salão.
+            </p>
+          </div>
+          <span class="tool-dir-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a href="./ruptura-loja.html" class="tool-dir-item" data-reveal style="--reveal-i: 3">
+          <span class="kebab-item-icon is-ruptura" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <polyline points="9 14 11 16 15 12"></polyline>
+            </svg>
+          </span>
+          <div class="tool-dir-body">
+            <div class="tool-dir-top">
+              <h3 class="tool-dir-title">Reposição / Ruptura</h3>
+              <span class="tool-mono-tag">SALÃO E ESTOQUE</span>
+            </div>
+            <p class="tool-dir-desc">
+              Importa a planilha do Mojix (.xlsx, .xls ou .csv) para conferir rupturas direto no salão, com leitor de barras pela câmera, filtros por setor/marca e histórico local.
+            </p>
+          </div>
+          <span class="tool-dir-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a href="./cronograma.html" class="tool-dir-item" data-reveal style="--reveal-i: 4">
+          <span class="kebab-item-icon is-crono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </span>
+          <div class="tool-dir-body">
+            <div class="tool-dir-top">
+              <h3 class="tool-dir-title">Cronograma de Inventário</h3>
+              <span class="tool-mono-tag">AGENDA</span>
+            </div>
+            <p class="tool-dir-desc">
+              Calendário de inventários e conferências programadas por loja para organizar a equipe com antecedência na escala, no estoque e no salão.
+            </p>
+          </div>
+          <span class="tool-dir-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a href="./index.html" class="tool-dir-item" data-reveal style="--reveal-i: 5">
+          <span class="kebab-item-icon is-vm" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </span>
+          <div class="tool-dir-body">
+            <div class="tool-dir-top">
+              <h3 class="tool-dir-title">Exposições VM</h3>
+              <span class="tool-mono-tag">VISUAL MERCH</span>
+            </div>
+            <p class="tool-dir-desc">
+              Acesso direto pelo menu Ferramentas às referências de exposição — Perfil da Lívia e Estratégia — para alinhar mesas, araras e viradas sem caçar foto em grupo.
+            </p>
+          </div>
+          <span class="tool-dir-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 4. CURIOSIDADES REAIS DO BUSCASKU (SPEC LEDGER EDITORIAL) -->
+    <section id="curiosidades" class="sobre-section" aria-labelledby="sobre-facts-title">
+      <header class="sobre-section-head" data-reveal>
+        <p class="sobre-chapter-tag">03 / POR BAIXO DOS PANOS</p>
+        <h2 id="sobre-facts-title" class="sobre-section-title">Curiosidades que fazem diferença na correria</h2>
+        <p class="sobre-section-sub">
+          Detalhes técnicos pensados para o ritmo real da loja — sem frescura e sem travar.
+        </p>
+      </header>
+
+      <ol class="facts-ledger">
+        <li class="fact-row" data-reveal style="--reveal-i: 0">
+          <span class="fact-num">01</span>
+          <div class="fact-content">
+            <h3 class="fact-title">Roda offline se o Wi-Fi da loja oscilar</h3>
+            <p class="fact-desc">
+              O catálogo e as telas principais ficam salvos no aparelho via Service Worker. Se a internet cair no meio do atendimento, a busca de SKU, o Código de Barras e o QR Code continuam abrindo normalmente.
+            </p>
+          </div>
+        </li>
+
+        <li class="fact-row" data-reveal style="--reveal-i: 1">
+          <span class="fact-num">02</span>
+          <div class="fact-content">
+            <h3 class="fact-title">QR Code e Código de Barras nascem no navegador</h3>
+            <p class="fact-desc">
+              Nenhum código depende de servidor externo para ser desenhado. O próprio aparelho monta o Code 128, o EAN-13 e o QR Code em vetor nítido — por isso abre na hora para o leitor do PDV e para o coletor RFID.
+            </p>
+          </div>
+        </li>
+
+        <li class="fact-row" data-reveal style="--reveal-i: 2">
+          <span class="fact-num">03</span>
+          <div class="fact-content">
+            <h3 class="fact-title">Entende atalhos de quem trabalha em loja</h3>
+            <p class="fact-desc">
+              Não precisa digitar tudo por extenso. A busca entende abreviações como <code>fut</code> (futsal), <code>soc</code> (society), <code>chut</code> (chuteira), <code>berm</code> (bermuda), <code>cam</code> (camiseta), <code>molet</code>, <code>masc</code>, <code>fem</code>, <code>inf</code> e <code>pb</code>.
+            </p>
+          </div>
+        </li>
+
+        <li class="fact-row" data-reveal style="--reveal-i: 3">
+          <span class="fact-num">04</span>
+          <div class="fact-content">
+            <h3 class="fact-title">Troca de tamanho sem sair do card</h3>
+            <p class="fact-desc">
+              No Modo Grade, todos os tamanhos da mesma cor ficam agrupados no mesmo card. Tocou no outro tamanho? O SKU, o Código de Barras e o QR Code atualizam no ato, evitando bipar o tamanho errado.
+            </p>
+          </div>
+        </li>
+
+        <li class="fact-row" data-reveal style="--reveal-i: 4">
+          <span class="fact-num">05</span>
+          <div class="fact-content">
+            <h3 class="fact-title">Fixados de Balcão e histórico ficam só no seu aparelho</h3>
+            <p class="fact-desc">
+              Aquela meia, sacola ou peça que toda hora chega sem etiqueta pode ficar fixada na tela inicial com a estrelinha. Os fixados e últimos consultados ficam salvos localmente naquele caixa ou celular.
+            </p>
+          </div>
+        </li>
+
+        <li class="fact-row" data-reveal style="--reveal-i: 5">
+          <span class="fact-num">06</span>
+          <div class="fact-content">
+            <h3 class="fact-title">A tela não apaga enquanto você bipa</h3>
+            <p class="fact-desc">
+              Quando o modal de Código de Barras ou QR Code está aberto, o BuscaSKU segura a tela acesa (Wake Lock) para o celular não bloquear bem na hora de apontar o leitor do PDV ou o coletor RFID.
+            </p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 5. FECHAMENTO COMPACTO -->
+    <section class="sobre-closing" data-reveal aria-label="Atalhos finais">
+      <div class="sobre-closing-copy">
+        <p class="sobre-closing-title">Feito de loja para loja.</p>
+        <p class="sobre-closing-sub">Menos correria atrás de etiqueta e mais tempo para atender bem.</p>
+      </div>
+      <div class="sobre-closing-actions">
+        <a href="./index.html" class="sobre-btn sobre-btn-primary">Abrir Catálogo</a>
+        <a href="./gerador.html" class="sobre-btn sobre-btn-secondary">Gerador Barras / QR</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer sobre-footer">
+    <span>BuscaSKU • Localizador Inteligente de Produtos</span>
+  </footer>
+
+  <script src="js/barcode.js?v=1"></script>
+  <script src="js/qrcode.js?v=1"></script>
+  <script src="js/sobre.js?v=1"></script>
+  <script src="js/analytics.js?v=2" defer></script>
+</body>
+
+</html>

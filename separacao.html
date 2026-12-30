@@ -33,7 +33,7 @@
     })();
   </script>
   <link rel="stylesheet" href="css/style.css?v=45" />
-  <link rel="stylesheet" href="css/separacao.css?v=31" />
+  <link rel="stylesheet" href="css/separacao.css?v=32" />
 </head>
 
 <body>
@@ -148,6 +148,22 @@
         </div>
       </div>
 
+      <!-- Abas principais do OMS LOJA: Separação | Retirada | Tratamento -->
+      <nav class="oms-mode-tabs" id="oms-mode-tabs" role="tablist" aria-label="Visões do OMS">
+        <button type="button" class="oms-mode-tab is-active" data-oms-tab="separacao" role="tab" aria-selected="true">
+          <span class="oms-mode-tab-label">Separação</span>
+          <span class="oms-mode-tab-badge" id="oms-tab-badge-sep">0</span>
+        </button>
+        <button type="button" class="oms-mode-tab" data-oms-tab="retirada" role="tab" aria-selected="false">
+          <span class="oms-mode-tab-label">Retirada</span>
+          <span class="oms-mode-tab-badge" id="oms-tab-badge-pickup">0</span>
+        </button>
+        <button type="button" class="oms-mode-tab" data-oms-tab="tratamento" role="tab" aria-selected="false">
+          <span class="oms-mode-tab-label">Tratamento</span>
+          <span class="oms-mode-tab-badge" id="oms-tab-badge-treatment">0</span>
+        </button>
+      </nav>
+
       <!-- Barra de busca + botão Bipar no padrão BuscaSKU -->
       <div class="search-and-toggle-row" id="search-wrap" hidden>
         <form id="search-form" class="search-bar-wrapper" action="javascript:void(0)" role="search">
@@ -247,6 +263,12 @@
         <button type="button" id="clear-history-home-btn" class="hub-clear-btn">Limpar histórico</button>
       </div>
       <div id="home-history-list" class="sep-history-list"></div>
+    </section>
+
+    <!-- Barra auxiliar de resumo + filtros para Retirada e Tratamento -->
+    <section id="oms-aux-toolbar" class="oms-aux-toolbar" hidden>
+      <div class="oms-aux-summary" id="oms-aux-summary"></div>
+      <div class="sep-chips-row oms-aux-chips" id="oms-aux-chips"></div>
     </section>
 
     <!-- Grade de produtos usando exatamente .products-grid e .product-card do BuscaSKU -->
@@ -448,8 +470,8 @@
   <script src="js/barcode.js?v=1"></script>
   <script src="js/parser.js?v=6"></script>
   <script src="js/firebase-config.js?v=2"></script>
-  <script src="js/sync-firebase.js?v=6"></script>
-  <script src="js/separacao.js?v=41"></script>
+  <script src="js/sync-firebase.js?v=7"></script>
+  <script src="js/separacao.js?v=42"></script>
   <script src="js/analytics.js?v=2" defer></script>
 </body>
 

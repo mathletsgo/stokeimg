@@ -494,7 +494,10 @@
       for (const group of siblingsByBase8.values()) {
         if (results.length >= MAX_SUGGESTIONS) break;
         const p = group[0];
-        if (!p || (hideMarketplace && p.isMarketplace)) continue;
+        const inEmbMode =
+          (els.sectorFilter && els.sectorFilter.value === "EMBALAGENS") ||
+          (els.categoryFilter && els.categoryFilter.value === "Embalagens");
+        if (!p || (hideMarketplace && p.isMarketplace) || (!inEmbMode && p.isEmbalagem)) continue;
         if (p.codigoBase8.indexOf(compactQ) === 0 || p.codigoNorm.indexOf(compactQ) === 0) {
           const codeKey = group.length > 1 ? p.codigoBase8.toUpperCase() : p.codigo;
           const normKey = codeKey.toLowerCase();
@@ -778,6 +781,7 @@
     "EQUIPAMENTOS LEVES": "Equip. Leves",
     "EQUIPAMENTOS PESADOS": "Equip. Pesados",
     INSUMOS: "Insumos",
+    EMBALAGENS: "Embalagens",
   };
 
   const KNOWN_BRANDS = [
@@ -857,8 +861,16 @@
     return Array.from(out);
   }
 
+  function isPackagingProduct(nome) {
+    const n = normalizeText(nome);
+    if (/^(folha plotter|trans textransfer|cromotransfer|transfer nr|nr \d)/.test(n)) return false;
+    if (/\bsacola nike\b/.test(n)) return false;
+    return /\b(embalagem|envelope|env centauro|env presen|caixa de presente|caixa presente|caixa de natal|kit saco|kit sac|saco canguru)\b/.test(n);
+  }
+
   function createLightProduct(codigo, nome, modelo, marca, cor, tamanho, setor, categoria, publico, ean) {
     const codigoNorm = codigo.toLowerCase().trim();
+    const isEmbalagem = isPackagingProduct(nome);
     return {
       codigo,
       nome,
@@ -866,12 +878,13 @@
       marca,
       cor,
       tamanho,
-      setor,
-      categoria,
+      setor: isEmbalagem ? "EMBALAGENS" : setor,
+      categoria: isEmbalagem ? "Embalagens" : categoria,
       publico: publico || "Unissex",
       ean: ean || "",
       codigoNorm,
       isMarketplace: isMarketplaceSku(codigo),
+      isEmbalagem,
       codigoBase8: codigoNorm.length > 8 ? codigoNorm.slice(0, 8) : codigoNorm,
       codigoBase6: codigoNorm.length >= 6 ? codigoNorm.slice(0, 6) : codigoNorm,
       _indexed: false,
@@ -1455,15 +1468,6 @@
       els.filtersDrawer.classList.toggle("is-open", isFiltersDrawerOpen);
       els.filtersDrawer.setAttribute("aria-hidden", isFiltersDrawerOpen ? "false" : "true");
     }
-    // Alternar filtro Ocultar Marketplace (códigos M...)
-    if (els.toggleMarketplaceBtn) {
-      els.toggleMarketplaceBtn.addEventListener("click", function () {
-        hideMarketplace = !hideMarketplace;
-        writeStorageJson(STORAGE_HIDE_MARKETPLACE_KEY, hideMarketplace);
-        syncMarketplaceButton();
-        executeSearch(true);
-      });
-    }
 
     if (els.toggleFiltersBtn) {
       els.toggleFiltersBtn.classList.toggle("is-expanded", isFiltersDrawerOpen);
@@ -1475,7 +1479,7 @@
     if (!els.sectorQuickChips) return;
     const sectorOrder = [
       "VESTUARIO", "CALCADOS", "ACESSORIOS", "MEIAS",
-      "ALIMENTOS", "EQUIPAMENTOS LEVES", "EQUIPAMENTOS PESADOS",
+      "ALIMENTOS", "EQUIPAMENTOS LEVES", "EQUIPAMENTOS PESADOS", "EMBALAGENS",
     ];
     const present = new Set();
     for (let i = 0; i < allProducts.length; i++) {
@@ -1678,9 +1682,34 @@
     const compactQuery = normQuery.replace(/\s+/g, "");
     const rawTokens = normQuery ? normQuery.split(" ").filter(Boolean) : [];
     const queryTokens = expandStoreSynonyms(rawTokens);
+    const isEmbalagensMode = selectedSector === "EMBALAGENS" || selectedCategory === "Embalagens";
 
-    // Sem texto na barra de pesquisa: mostra a Tela Inicial com Fixados + Recentes!
+    // Sem texto na barra de pesquisa: se clicou em Embalagens, lista todas na hora!
     if (queryTokens.length === 0) {
+      if (isEmbalagensMode) {
+        const matchedProducts = allProducts
+          .filter((p) => {
+            if (!p.isEmbalagem) return false;
+            if (hideMarketplace && p.isMarketplace) return false;
+            if (selectedPublico && p.publico !== selectedPublico) return false;
+            if (selectedBrand && p.marca !== selectedBrand) return false;
+            if (selectedSize && p.tamanho !== selectedSize) return false;
+            if (selectedColor && p.cor !== selectedColor) return false;
+            return true;
+          })
+          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+        displayEntries = buildDisplayEntries(matchedProducts);
+        els.approxBadge.hidden = true;
+        if (els.activeStatusBar) {
+          els.activeStatusBar.hidden = false;
+          els.activeFiltersSummary.textContent =
+            "Embalagens (" + matchedProducts.length + (matchedProducts.length === 1 ? " item)" : " itens)");
+        }
+        renderInitialBatch();
+        return;
+      }
+
       displayEntries = [];
       renderedCount = 0;
       els.productsGrid.innerHTML = "";
@@ -1711,18 +1740,17 @@
       return;
     }
 
-    const basePool = !hasAnyDropdown && !hideMarketplace
-      ? allProducts
-      : allProducts.filter((p) => {
-          if (hideMarketplace && p.isMarketplace) return false;
-          if (selectedSector && p.setor !== selectedSector) return false;
-          if (selectedPublico && p.publico !== selectedPublico) return false;
-          if (selectedCategory && p.categoria !== selectedCategory) return false;
-          if (selectedBrand && p.marca !== selectedBrand) return false;
-          if (selectedSize && p.tamanho !== selectedSize) return false;
-          if (selectedColor && p.cor !== selectedColor) return false;
-          return true;
-        });
+    const basePool = allProducts.filter((p) => {
+      if (hideMarketplace && p.isMarketplace) return false;
+      if (isEmbalagensMode ? !p.isEmbalagem : p.isEmbalagem) return false;
+      if (selectedSector && p.setor !== selectedSector) return false;
+      if (selectedPublico && p.publico !== selectedPublico) return false;
+      if (selectedCategory && p.categoria !== selectedCategory) return false;
+      if (selectedBrand && p.marca !== selectedBrand) return false;
+      if (selectedSize && p.tamanho !== selectedSize) return false;
+      if (selectedColor && p.cor !== selectedColor) return false;
+      return true;
+    });
 
     const wordScoreCaches = queryTokens.map(() => new Map());
     const exactAllTokenMatches = [];
@@ -3513,8 +3541,19 @@
     });
   }
 
-  const APP_VERSION = "v4.10";
+  const APP_VERSION = "v4.11";
   const APP_RELEASES = [
+    {
+      version: "v4.11",
+      date: "29/12/2026",
+      title: "Sobre o BuscaSKU, Combos ao Vivo, Embalagens & OMS",
+      changes: [
+        { type: "new", text: "Nova página Sobre o BuscaSKU no menu Ferramentas com guia interativo guiado pelo scroll, simulador real de Código de Barras (PDV) e QR Code (coletor RFID), resumidão das ferramentas da loja e curiosidades." },
+        { type: "new", text: "Votação ao vivo (👍 Funcionando / 👎 Caiu) nos Combos Loja com ranking dinâmico sincronizado em tempo real para destacar combos ativos e sinalizar quedas." },
+        { type: "new", text: "Categoria Embalagens separada no Catálogo (oculta da busca normal e exibindo todas as embalagens ao tocar no botão) + novas abas Retirada e Tratamento no OMS LOJA 0099." },
+        { type: "fix", text: "Corrigido botão Ocultar Marketplace nos filtros e sobreposição das buscas recentes sobre a gaveta de filtros, além de novo efeito cinematográfico de brasas na etiqueta da versão." },
+      ],
+    },
     {
       version: "v4.10",
       date: "26/12/2026",
@@ -3652,7 +3691,14 @@
       document.body.classList.remove("modal-open");
     }
 
-    openBtn.addEventListener("click", openChangelog);
+    let suppressNextChangelogClick = false;
+    openBtn.addEventListener("click", function () {
+      if (suppressNextChangelogClick) {
+        suppressNextChangelogClick = false;
+        return;
+      }
+      openChangelog();
+    });
     if (closeBtn) closeBtn.addEventListener("click", closeChangelog);
     modal.addEventListener("click", function (ev) {
       if (ev.target === modal) closeChangelog();
@@ -3661,155 +3707,701 @@
       if (ev.key === "Escape" && !modal.hidden) closeChangelog();
     });
 
-    // Simulação contínua de fogo volumétrico + faíscas em Canvas 2D (sem loop/corte, pausa fora da tela)
+    // Simulação cinematográfica de brasas vivas + faíscas (Canvas API) + calor orgânico (GSAP)
     const fireCanvas = document.getElementById("footer-fire-canvas");
-    if (fireCanvas && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const ctx = fireCanvas.getContext("2d");
-      const W = fireCanvas.width;
-      const H = fireCanvas.height;
-      const flames = [];
+    const fireWrap = fireCanvas ? fireCanvas.closest(".footer-fire-wrap") : null;
+    const haloEl = fireWrap ? fireWrap.querySelector(".footer-ember-halo") : null;
+    const coreEl = fireWrap ? fireWrap.querySelector(".footer-ember-core") : null;
+    const reducedMotionMq = window.matchMedia
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+
+    if (fireCanvas) {
+      const ctx = fireCanvas.getContext("2d", { alpha: true });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const CSS_W = 152;
+      const CSS_H = 74;
+      fireCanvas.width = Math.round(CSS_W * dpr);
+      fireCanvas.height = Math.round(CSS_H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = CSS_W;
+      const H = CSS_H;
+      const BASE_Y = H - 18;
+      const embers = [];
       const sparks = [];
+      const motes = [];
+
       let rafId = null;
       let isVisible = false;
-      let tick = 0;
+      let isTabActive = !document.hidden;
+      let heatRunning = false;
+      let haloTween = null;
+      let coreTween = null;
+      let lastTime = 0;
+      let clock = 0;
 
-      function spawnFlame() {
-        const spread = (Math.random() - 0.5) * 2; // -1..1
-        return {
-          x: W * 0.5 + spread * 34,
-          y: H - 16 + (Math.random() - 0.5) * 4,
-          vx: -spread * 0.14 + (Math.random() - 0.5) * 0.16,
-          vy: -(0.75 + Math.random() * 0.85),
-          r: 10 + Math.random() * 8,
-          life: 1,
-          decay: 0.022 + Math.random() * 0.018,
-          phase: Math.random() * Math.PI * 2,
-        };
+      function isMotionBlocked() {
+        return (
+          (reducedMotionMq && reducedMotionMq.matches) ||
+          document.documentElement.getAttribute("data-motion") === "reduced"
+        );
       }
 
-      function spawnSpark() {
-        return {
-          x: W * 0.5 + (Math.random() - 0.5) * 64,
-          y: H - 18 - Math.random() * 8,
-          vx: (Math.random() - 0.5) * 0.45,
-          vy: -(0.85 + Math.random() * 1.15),
-          r: 0.9 + Math.random() * 1.3,
-          life: 1,
-          decay: 0.017 + Math.random() * 0.02,
-          phase: Math.random() * Math.PI * 2,
-        };
+      function resetEmber(p, initial) {
+        const edgeBias = (Math.random() - 0.5) * 2; // -1..1 ao redor da etiqueta
+        p.x = W * 0.5 + edgeBias * 38 + (Math.random() - 0.5) * 8;
+        p.y = BASE_Y + (Math.random() - 0.5) * 10;
+        p.vx = edgeBias * 0.06 + (Math.random() - 0.5) * 0.16;
+        p.vy = -(0.28 + Math.random() * 0.48);
+        p.r = 1.0 + Math.random() * 1.45;
+        p.life = initial ? Math.random() : 1;
+        p.decay = 0.0085 + Math.random() * 0.011;
+        p.phase = Math.random() * Math.PI * 2;
+        p.swayAmp = 0.18 + Math.random() * 0.28;
+        p.swayFreq = 1.1 + Math.random() * 1.4;
+        if (initial) {
+          p.y -= (1 - p.life) * 34;
+        }
+        return p;
       }
 
-      for (let i = 0; i < 38; i++) {
-        const f = spawnFlame();
-        f.life = Math.random();
-        f.y -= (1 - f.life) * 32;
-        flames.push(f);
-      }
-      for (let i = 0; i < 12; i++) {
-        const s = spawnSpark();
-        s.life = Math.random();
-        s.y -= (1 - s.life) * 34;
-        sparks.push(s);
+      function resetSpark(p, initial) {
+        const spread = (Math.random() - 0.5) * 2;
+        p.x = W * 0.5 + spread * 34;
+        p.y = BASE_Y - 2 + (Math.random() - 0.5) * 8;
+        p.vx = spread * (0.12 + Math.random() * 0.28) + (Math.random() - 0.5) * 0.24;
+        p.vy = -(0.65 + Math.random() * 1.05);
+        p.r = 0.55 + Math.random() * 0.9;
+        p.life = initial ? Math.random() : 1;
+        p.decay = 0.016 + Math.random() * 0.024;
+        p.phase = Math.random() * Math.PI * 2;
+        p.flickerRate = 7 + Math.random() * 9;
+        if (initial) {
+          p.y -= (1 - p.life) * 38;
+        }
+        return p;
       }
 
-      function isReducedMotion() {
-        return document.documentElement.getAttribute("data-motion") === "reduced";
+      function resetMote(p, initial) {
+        const angle = Math.random() * Math.PI * 2;
+        const rx = 28 + Math.random() * 24;
+        const ry = 10 + Math.random() * 12;
+        p.x = W * 0.5 + Math.cos(angle) * rx;
+        p.y = BASE_Y - 4 + Math.sin(angle) * ry;
+        p.vx = (Math.random() - 0.5) * 0.08;
+        p.vy = -(0.06 + Math.random() * 0.12);
+        p.r = 0.7 + Math.random() * 1.0;
+        p.age = initial ? Math.random() : 0;
+        p.speed = 0.009 + Math.random() * 0.012;
+        return p;
       }
 
-      function drawFireFrame() {
-        if (!isVisible || isReducedMotion()) {
+      for (let i = 0; i < 20; i++) embers.push(resetEmber({}, true));
+      for (let i = 0; i < 10; i++) sparks.push(resetSpark({}, true));
+      for (let i = 0; i < 8; i++) motes.push(resetMote({}, true));
+
+      // Iluminação pulsante e irregular via GSAP (simulando calor vivo)
+      function pulseHalo() {
+        if (!heatRunning || !haloEl || !window.gsap) return;
+        haloTween = window.gsap.to(haloEl, {
+          opacity: 0.42 + Math.random() * 0.36,
+          scaleX: 0.93 + Math.random() * 0.14,
+          scaleY: 0.9 + Math.random() * 0.18,
+          x: (Math.random() - 0.5) * 3.2,
+          y: (Math.random() - 0.5) * 2.2,
+          duration: 0.35 + Math.random() * 0.65,
+          ease: "sine.inOut",
+          onComplete: pulseHalo,
+        });
+      }
+
+      function pulseCore() {
+        if (!heatRunning || !coreEl || !window.gsap) return;
+        coreTween = window.gsap.to(coreEl, {
+          opacity: 0.34 + Math.random() * 0.42,
+          scaleX: 0.92 + Math.random() * 0.15,
+          scaleY: 0.88 + Math.random() * 0.2,
+          duration: 0.24 + Math.random() * 0.48,
+          ease: "power1.inOut",
+          onComplete: pulseCore,
+        });
+      }
+
+      function startHeat() {
+        if (heatRunning || isMotionBlocked()) return;
+        heatRunning = true;
+        if (window.gsap) {
+          pulseHalo();
+          pulseCore();
+        }
+      }
+
+      function stopHeat() {
+        heatRunning = false;
+        if (haloTween) {
+          haloTween.kill();
+          haloTween = null;
+        }
+        if (coreTween) {
+          coreTween.kill();
+          coreTween = null;
+        }
+        if (window.gsap) {
+          if (haloEl) window.gsap.killTweensOf(haloEl);
+          if (coreEl) window.gsap.killTweensOf(coreEl);
+        }
+      }
+
+      function drawEmberFrame(now) {
+        if (!isVisible || !isTabActive || isMotionBlocked()) {
           ctx.clearRect(0, 0, W, H);
           rafId = null;
+          lastTime = 0;
           return;
         }
-        tick += 0.06;
+
+        const dt = lastTime ? Math.min((now - lastTime) / 16.667, 2.2) : 1;
+        lastTime = now;
+        clock += 0.032 * dt;
+
         ctx.clearRect(0, 0, W, H);
         ctx.globalCompositeOperation = "lighter";
 
-        // 1. Chamas volumétricas subindo e estreitando suavemente
-        for (let i = 0; i < flames.length; i++) {
-          const f = flames[i];
-          f.life -= f.decay;
-          if (f.life <= 0 || f.y < -6) {
-            flames[i] = spawnFlame();
+        // 1. Pequenos pontos de luz que aparecem e desaparecem naturalmente
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.age += m.speed * dt;
+          if (m.age >= 1) {
+            resetMote(m, false);
             continue;
           }
-          f.x += f.vx + Math.sin(tick + f.phase) * 0.28;
-          f.y += f.vy;
-          // Atração sutil para o centro conforme sobe (formato natural de labareda)
-          f.x += (W * 0.5 - f.x) * 0.018;
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          const alpha = Math.sin(m.age * Math.PI) * 0.72;
+          if (alpha <= 0.02) continue;
 
-          const p = f.life; // 1 (quente/base) -> 0 (ponta/frio)
-          const radius = Math.max(1.5, f.r * (0.28 + p * 0.78));
-          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, radius);
-          if (p > 0.65) {
-            grad.addColorStop(0, "rgba(255, 245, 185, " + (p * 0.52).toFixed(3) + ")");
-            grad.addColorStop(0.45, "rgba(255, 145, 10, " + (p * 0.38).toFixed(3) + ")");
-            grad.addColorStop(1, "rgba(255, 40, 0, 0)");
-          } else if (p > 0.3) {
-            grad.addColorStop(0, "rgba(255, 130, 10, " + (p * 0.48).toFixed(3) + ")");
-            grad.addColorStop(0.55, "rgba(235, 45, 0, " + (p * 0.28).toFixed(3) + ")");
-            grad.addColorStop(1, "rgba(180, 0, 0, 0)");
-          } else {
-            grad.addColorStop(0, "rgba(210, 35, 0, " + (p * 0.42).toFixed(3) + ")");
-            grad.addColorStop(1, "rgba(120, 0, 0, 0)");
-          }
+          const haloR = m.r * 3.4;
+          const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, haloR);
+          grad.addColorStop(0, "rgba(255, 224, 155, " + alpha.toFixed(3) + ")");
+          grad.addColorStop(0.45, "rgba(255, 132, 34, " + (alpha * 0.45).toFixed(3) + ")");
+          grad.addColorStop(1, "rgba(255, 70, 0, 0)");
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
+          ctx.arc(m.x, m.y, haloR, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // 2. Faíscas incandescentes subindo
-        for (let i = 0; i < sparks.length; i++) {
-          const s = sparks[i];
-          s.life -= s.decay;
-          if (s.life <= 0 || s.y < 2) {
-            sparks[i] = spawnSpark();
+        // 2. Brasas alaranjadas subindo ao redor da etiqueta
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          e.life -= e.decay * dt;
+          if (e.life <= 0 || e.y < 3) {
+            resetEmber(e, false);
             continue;
           }
-          s.x += s.vx + Math.sin(tick * 1.4 + s.phase) * 0.24;
-          s.y += s.vy;
-          const a = Math.max(0, Math.min(1, s.life));
-          const g = Math.floor(125 + 120 * a);
-          ctx.fillStyle = "rgba(255," + g + ",30," + (a * 0.92).toFixed(2) + ")";
+          e.x += (e.vx + Math.sin(clock * e.swayFreq + e.phase) * e.swayAmp) * dt;
+          e.y += e.vy * dt;
+          e.vy *= 0.996;
+
+          const fadeIn = Math.min(1, (1 - e.life) * 5.5);
+          const alpha = Math.max(0, Math.min(1, e.life * fadeIn));
+          const flicker = 0.78 + 0.22 * Math.sin(clock * 4.5 + e.phase);
+          const a = alpha * flicker;
+          const radius = e.r * (0.45 + e.life * 0.65);
+
+          // Halo quente suave ao redor da brasa
+          const glowR = radius * 3.6;
+          const grad = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, glowR);
+          const gCh = Math.floor(88 + 122 * e.life);
+          grad.addColorStop(0, "rgba(255, " + Math.min(245, gCh + 35) + ", 120, " + (a * 0.92).toFixed(3) + ")");
+          grad.addColorStop(0.4, "rgba(255, " + gCh + ", 18, " + (a * 0.44).toFixed(3) + ")");
+          grad.addColorStop(1, "rgba(200, 32, 0, 0)");
+          ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r * (0.45 + a * 0.6), 0, Math.PI * 2);
+          ctx.arc(e.x, e.y, glowR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Núcleo incandescente da brasa
+          ctx.fillStyle = "rgba(255, 240, 195, " + (a * 0.85).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, Math.max(0.45, radius * 0.48), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. Faíscas rápidas e aleatórias com micro-rastro direcional
+        for (let i = 0; i < sparks.length; i++) {
+          const s = sparks[i];
+          s.life -= s.decay * dt;
+          if (s.life <= 0 || s.y < 2) {
+            resetSpark(s, false);
+            continue;
+          }
+          const prevX = s.x;
+          const prevY = s.y;
+          s.x += (s.vx + Math.sin(clock * 2.2 + s.phase) * 0.22) * dt;
+          s.y += s.vy * dt;
+          s.vx *= 0.99;
+
+          const shimmer = 0.52 + 0.48 * Math.sin(clock * s.flickerRate + s.phase);
+          const a = Math.max(0, Math.min(1, s.life * shimmer));
+          const gCh = Math.floor(135 + 110 * s.life);
+
+          ctx.strokeStyle = "rgba(255, " + gCh + ", 42, " + (a * 0.78).toFixed(3) + ")";
+          ctx.lineWidth = Math.max(0.6, s.r * (0.5 + s.life * 0.55));
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(prevX, prevY);
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(255, 248, 210, " + (a * 0.95).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, Math.max(0.4, s.r * 0.55), 0, Math.PI * 2);
           ctx.fill();
         }
 
         ctx.globalCompositeOperation = "source-over";
-        rafId = requestAnimationFrame(drawFireFrame);
+        rafId = requestAnimationFrame(drawEmberFrame);
       }
 
+      function syncEngine() {
+        if (isVisible && isTabActive && !isMotionBlocked()) {
+          startHeat();
+          if (!rafId) {
+            lastTime = 0;
+            rafId = requestAnimationFrame(drawEmberFrame);
+          }
+        } else {
+          stopHeat();
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          lastTime = 0;
+          ctx.clearRect(0, 0, W, H);
+        }
+      }
+
+      let io = null;
       if ("IntersectionObserver" in window) {
-        const io = new IntersectionObserver(
+        io = new IntersectionObserver(
           function (entries) {
             isVisible = Boolean(entries[0] && entries[0].isIntersecting);
-            if (isVisible && !rafId && !isReducedMotion()) rafId = requestAnimationFrame(drawFireFrame);
+            syncEngine();
           },
           { threshold: 0.05 }
         );
         io.observe(fireCanvas);
       } else {
         isVisible = true;
-        if (!isReducedMotion()) rafId = requestAnimationFrame(drawFireFrame);
+        syncEngine();
       }
 
+      const handleVisChange = function () {
+        isTabActive = !document.hidden;
+        syncEngine();
+      };
+      document.addEventListener("visibilitychange", handleVisChange);
+
+      let motionObs = null;
       if (typeof MutationObserver !== "undefined") {
-        new MutationObserver(function () {
-          if (isReducedMotion()) {
-            if (rafId) {
-              cancelAnimationFrame(rafId);
-              rafId = null;
-            }
-            ctx.clearRect(0, 0, W, H);
-          } else if (isVisible && !rafId) {
-            rafId = requestAnimationFrame(drawFireFrame);
-          }
-        }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
+        motionObs = new MutationObserver(syncEngine);
+        motionObs.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["data-motion"],
+        });
       }
+
+      const handleMqChange = function () {
+        syncEngine();
+      };
+      if (reducedMotionMq && typeof reducedMotionMq.addEventListener === "function") {
+        reducedMotionMq.addEventListener("change", handleMqChange);
+      }
+
+      // Garante que o GSAP inicie assim que o script defer carregar
+      window.addEventListener("load", function () {
+        if (isVisible && isTabActive && !isMotionBlocked() && !haloTween) {
+          heatRunning = false;
+          startHeat();
+        }
+      }, { once: true });
+
+      // Limpeza adequada de partículas, tweens, observers e Canvas ao sair da página
+      window.addEventListener("pagehide", function () {
+        stopHeat();
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (io) io.disconnect();
+        if (motionObs) motionObs.disconnect();
+        document.removeEventListener("visibilitychange", handleVisChange);
+        if (reducedMotionMq && typeof reducedMotionMq.removeEventListener === "function") {
+          reducedMotionMq.removeEventListener("change", handleMqChange);
+        }
+        embers.length = 0;
+        sparks.length = 0;
+        motes.length = 0;
+        ctx.clearRect(0, 0, W, H);
+      });
+
+      // Easter egg: segurar o botão v4.11 faz o fogo/brasas crescerem pela tela e depois voltar ao normal
+      (function setupHoldFireSurge() {
+        let surgeCanvas = null;
+        let sCtx = null;
+        let sW = 0;
+        let sH = 0;
+        let sDpr = 1;
+        let surgeRaf = null;
+        let surgeLastTime = 0;
+        let surgeClock = 0;
+        let holdTimer = null;
+        let peakTimer = null;
+        let isHolding = false;
+        let surgeTriggered = false;
+        let surgeTween = null;
+        const surgeState = { level: 0 };
+
+        const sPlumes = [];
+        const sEmbers = [];
+        const sSparks = [];
+        const MAX_PLUMES = 26;
+        const MAX_EMBERS = 84;
+        const MAX_SPARKS = 42;
+
+        function ensureSurgeCanvas() {
+          if (!surgeCanvas) {
+            surgeCanvas = document.createElement("canvas");
+            surgeCanvas.id = "footer-fire-surge-canvas";
+            surgeCanvas.className = "footer-fire-surge-canvas";
+            surgeCanvas.setAttribute("aria-hidden", "true");
+            document.body.appendChild(surgeCanvas);
+            sCtx = surgeCanvas.getContext("2d", { alpha: true });
+          }
+          sDpr = Math.min(window.devicePixelRatio || 1, 2);
+          sW = window.innerWidth || 1024;
+          sH = window.innerHeight || 768;
+          surgeCanvas.width = Math.round(sW * sDpr);
+          surgeCanvas.height = Math.round(sH * sDpr);
+          sCtx.setTransform(sDpr, 0, 0, sDpr, 0, 0);
+          surgeCanvas.style.display = "block";
+        }
+
+        function getOrigin() {
+          const rect = openBtn.getBoundingClientRect();
+          return {
+            x: rect.left + rect.width * 0.5,
+            y: rect.top + rect.height * 0.5,
+          };
+        }
+
+        function spawnSurgePlume(origin, lvl) {
+          const spreadX = (36 + lvl * Math.min(sW * 0.34, 340)) * (Math.random() - 0.5) * 2;
+          return {
+            x: origin.x + spreadX * 0.55,
+            y: origin.y + 8 + (Math.random() - 0.5) * 16,
+            vx: spreadX * 0.004 + (Math.random() - 0.5) * 0.6,
+            vy: -(1.6 + lvl * 4.2 + Math.random() * 2.2),
+            r: 22 + lvl * 64 + Math.random() * 28,
+            life: 1,
+            decay: 0.014 + Math.random() * 0.012,
+            phase: Math.random() * Math.PI * 2,
+          };
+        }
+
+        function spawnSurgeEmber(origin, lvl) {
+          const spreadX = (42 + lvl * Math.min(sW * 0.44, 460)) * (Math.random() - 0.5) * 2;
+          return {
+            x: origin.x + spreadX * 0.65,
+            y: origin.y + 4 + (Math.random() - 0.5) * 14,
+            vx: (Math.random() - 0.5) * (0.9 + lvl * 1.4),
+            vy: -(1.2 + lvl * 3.8 + Math.random() * 2.4),
+            r: 1.2 + Math.random() * (1.8 + lvl * 1.6),
+            life: 1,
+            decay: 0.009 + Math.random() * 0.013,
+            phase: Math.random() * Math.PI * 2,
+            sway: 0.4 + Math.random() * 0.9,
+          };
+        }
+
+        function spawnSurgeSpark(origin, lvl) {
+          const spreadX = (36 + lvl * Math.min(sW * 0.38, 380)) * (Math.random() - 0.5) * 2;
+          return {
+            x: origin.x + spreadX * 0.5,
+            y: origin.y + (Math.random() - 0.5) * 12,
+            vx: (Math.random() - 0.5) * (1.6 + lvl * 2.8),
+            vy: -(2.4 + lvl * 6.2 + Math.random() * 3.4),
+            r: 0.7 + Math.random() * 1.4,
+            life: 1,
+            decay: 0.015 + Math.random() * 0.022,
+            phase: Math.random() * Math.PI * 2,
+          };
+        }
+
+        function animateSurgeLevel(target, duration, ease, onComplete) {
+          if (surgeTween) {
+            surgeTween.kill();
+            surgeTween = null;
+          }
+          if (window.gsap) {
+            surgeTween = window.gsap.to(surgeState, {
+              level: target,
+              duration: duration,
+              ease: ease,
+              onComplete: onComplete,
+            });
+          } else {
+            // Fallback suave sem GSAP
+            const start = surgeState.level;
+            const t0 = performance.now();
+            const durMs = Math.max(100, duration * 1000);
+            let cancelled = false;
+            surgeTween = {
+              kill: function () {
+                cancelled = true;
+              },
+            };
+            function step(now) {
+              if (cancelled) return;
+              const p = Math.min(1, (now - t0) / durMs);
+              const eased = target > start ? p * (2 - p) : 1 - Math.pow(1 - p, 2);
+              surgeState.level = start + (target - start) * eased;
+              if (p < 1) {
+                requestAnimationFrame(step);
+              } else if (typeof onComplete === "function") {
+                onComplete();
+              }
+            }
+            requestAnimationFrame(step);
+          }
+        }
+
+        function coolDownSurge() {
+          isHolding = false;
+          clearTimeout(holdTimer);
+          clearTimeout(peakTimer);
+          if (surgeState.level > 0.005) {
+            animateSurgeLevel(0, 1.45, "power2.out");
+          }
+        }
+
+        function stopSurgeImmediately() {
+          isHolding = false;
+          clearTimeout(holdTimer);
+          clearTimeout(peakTimer);
+          if (surgeTween) {
+            surgeTween.kill();
+            surgeTween = null;
+          }
+          surgeState.level = 0;
+          sPlumes.length = 0;
+          sEmbers.length = 0;
+          sSparks.length = 0;
+          if (surgeRaf) {
+            cancelAnimationFrame(surgeRaf);
+            surgeRaf = null;
+          }
+          if (sCtx) sCtx.clearRect(0, 0, sW, sH);
+          if (surgeCanvas) surgeCanvas.style.display = "none";
+        }
+
+        function drawSurgeFrame(now) {
+          if (isMotionBlocked()) {
+            stopSurgeImmediately();
+            return;
+          }
+          const dt = surgeLastTime ? Math.min((now - surgeLastTime) / 16.667, 2.2) : 1;
+          surgeLastTime = now;
+          surgeClock += 0.045 * dt;
+
+          const lvl = surgeState.level;
+          const origin = getOrigin();
+
+          // Gera novas partículas proporcionalmente ao nível atual do calor
+          if (lvl > 0.03) {
+            const targetPlumes = Math.floor(4 + lvl * (MAX_PLUMES - 4));
+            const targetEmbers = Math.floor(10 + lvl * (MAX_EMBERS - 10));
+            const targetSparks = Math.floor(5 + lvl * (MAX_SPARKS - 5));
+
+            if (sPlumes.length < targetPlumes) {
+              sPlumes.push(spawnSurgePlume(origin, lvl));
+            }
+            for (let k = 0; k < 2 && sEmbers.length < targetEmbers; k++) {
+              sEmbers.push(spawnSurgeEmber(origin, lvl));
+            }
+            if (sSparks.length < targetSparks && Math.random() < 0.7) {
+              sSparks.push(spawnSurgeSpark(origin, lvl));
+            }
+          }
+
+          sCtx.clearRect(0, 0, sW, sH);
+          sCtx.globalCompositeOperation = "lighter";
+
+          // 1. Clarão atmosférico de calor crescendo a partir da etiqueta
+          if (lvl > 0.01) {
+            const flicker = 0.92 + 0.08 * Math.sin(surgeClock * 5.2);
+            const bloomR = (110 + lvl * Math.max(sW * 0.52, sH * 0.62)) * flicker;
+            const bloomGrad = sCtx.createRadialGradient(
+              origin.x,
+              origin.y + 10,
+              6,
+              origin.x,
+              origin.y - lvl * sH * 0.14,
+              bloomR
+            );
+            bloomGrad.addColorStop(0, "rgba(255, 196, 86, " + (lvl * 0.42).toFixed(3) + ")");
+            bloomGrad.addColorStop(0.28, "rgba(255, 96, 16, " + (lvl * 0.3).toFixed(3) + ")");
+            bloomGrad.addColorStop(0.62, "rgba(210, 32, 0, " + (lvl * 0.14).toFixed(3) + ")");
+            bloomGrad.addColorStop(1, "rgba(140, 12, 0, 0)");
+            sCtx.fillStyle = bloomGrad;
+            sCtx.fillRect(0, 0, sW, sH);
+          }
+
+          // 2. Plumas volumétricas quentes subindo
+          for (let i = sPlumes.length - 1; i >= 0; i--) {
+            const p = sPlumes[i];
+            p.life -= p.decay * dt;
+            if (p.life <= 0) {
+              sPlumes.splice(i, 1);
+              continue;
+            }
+            p.x += (p.vx + Math.sin(surgeClock * 1.6 + p.phase) * 0.8) * dt;
+            p.y += p.vy * dt;
+            p.vy *= 0.992;
+
+            const a = Math.sin(p.life * Math.PI) * (0.28 + lvl * 0.2);
+            const rad = p.r * (0.55 + (1 - p.life) * 0.65);
+            const g = sCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+            g.addColorStop(0, "rgba(255, 210, 110, " + (a * 0.72).toFixed(3) + ")");
+            g.addColorStop(0.42, "rgba(255, 94, 14, " + (a * 0.45).toFixed(3) + ")");
+            g.addColorStop(1, "rgba(180, 20, 0, 0)");
+            sCtx.fillStyle = g;
+            sCtx.beginPath();
+            sCtx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+            sCtx.fill();
+          }
+
+          // 3. Brasas vivas subindo e girando
+          for (let i = sEmbers.length - 1; i >= 0; i--) {
+            const e = sEmbers[i];
+            e.life -= e.decay * dt;
+            if (e.life <= 0 || e.y < -20) {
+              sEmbers.splice(i, 1);
+              continue;
+            }
+            e.x += (e.vx + Math.sin(surgeClock * 2.1 + e.phase) * e.sway) * dt;
+            e.y += e.vy * dt;
+            e.vy *= 0.994;
+
+            const a = Math.min(1, e.life * 1.4) * (0.72 + 0.28 * Math.sin(surgeClock * 6 + e.phase));
+            const r = e.r * (0.45 + e.life * 0.65);
+            const halo = r * 4.2;
+            const gCh = Math.floor(85 + 135 * e.life);
+            const grad = sCtx.createRadialGradient(e.x, e.y, 0, e.x, e.y, halo);
+            grad.addColorStop(0, "rgba(255, " + Math.min(250, gCh + 35) + ", 140, " + (a * 0.95).toFixed(3) + ")");
+            grad.addColorStop(0.4, "rgba(255, " + gCh + ", 18, " + (a * 0.45).toFixed(3) + ")");
+            grad.addColorStop(1, "rgba(200, 28, 0, 0)");
+            sCtx.fillStyle = grad;
+            sCtx.beginPath();
+            sCtx.arc(e.x, e.y, halo, 0, Math.PI * 2);
+            sCtx.fill();
+          }
+
+          // 4. Faíscas incandescentes rápidas com rastro
+          for (let i = sSparks.length - 1; i >= 0; i--) {
+            const s = sSparks[i];
+            s.life -= s.decay * dt;
+            if (s.life <= 0 || s.y < -20) {
+              sSparks.splice(i, 1);
+              continue;
+            }
+            const px = s.x;
+            const py = s.y;
+            s.x += (s.vx + Math.sin(surgeClock * 3 + s.phase) * 0.5) * dt;
+            s.y += s.vy * dt;
+            s.vx *= 0.985;
+
+            const a = Math.min(1, s.life * 1.3);
+            sCtx.strokeStyle = "rgba(255, 210, 95, " + (a * 0.85).toFixed(3) + ")";
+            sCtx.lineWidth = Math.max(0.7, s.r * (0.5 + s.life * 0.6));
+            sCtx.lineCap = "round";
+            sCtx.beginPath();
+            sCtx.moveTo(px, py);
+            sCtx.lineTo(s.x, s.y);
+            sCtx.stroke();
+          }
+
+          sCtx.globalCompositeOperation = "source-over";
+
+          if (lvl > 0.004 || sPlumes.length > 0 || sEmbers.length > 0 || sSparks.length > 0) {
+            surgeRaf = requestAnimationFrame(drawSurgeFrame);
+          } else {
+            surgeRaf = null;
+            surgeLastTime = 0;
+            sCtx.clearRect(0, 0, sW, sH);
+            if (surgeCanvas) surgeCanvas.style.display = "none";
+          }
+        }
+
+        function startSurge() {
+          if (isMotionBlocked()) return;
+          surgeTriggered = true;
+          suppressNextChangelogClick = true;
+          ensureSurgeCanvas();
+          try {
+            if (navigator.vibrate) navigator.vibrate(15);
+          } catch (_v) {}
+
+          animateSurgeLevel(1, 2.0, "power1.inOut", function () {
+            // Atingiu o auge: mantém brevemente e depois volta suavemente ao normal
+            clearTimeout(peakTimer);
+            peakTimer = setTimeout(function () {
+              coolDownSurge();
+            }, 950);
+          });
+
+          if (!surgeRaf) {
+            surgeLastTime = 0;
+            surgeRaf = requestAnimationFrame(drawSurgeFrame);
+          }
+        }
+
+        openBtn.addEventListener("pointerdown", function (ev) {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          if (isMotionBlocked()) return;
+          isHolding = true;
+          surgeTriggered = false;
+          clearTimeout(holdTimer);
+          clearTimeout(peakTimer);
+          holdTimer = setTimeout(function () {
+            if (isHolding) startSurge();
+          }, 180);
+        });
+
+        const endHold = function () {
+          if (!isHolding && !surgeTriggered) return;
+          clearTimeout(holdTimer);
+          if (surgeTriggered) {
+            coolDownSurge();
+          }
+          isHolding = false;
+        };
+
+        window.addEventListener("pointerup", endHold);
+        window.addEventListener("pointercancel", endHold);
+        window.addEventListener("blur", endHold);
+        openBtn.addEventListener("contextmenu", function (ev) {
+          if (isHolding || surgeTriggered) ev.preventDefault();
+        });
+        window.addEventListener("resize", function () {
+          if (surgeCanvas && surgeCanvas.style.display === "block") {
+            ensureSurgeCanvas();
+          }
+        });
+        window.addEventListener("pagehide", stopSurgeImmediately);
+      })();
     }
   }
 

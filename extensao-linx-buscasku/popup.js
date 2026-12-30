@@ -32,6 +32,8 @@
     $("stat-waiting").textContent = String(st.waitingOrders ?? 0);
     $("stat-picking").textContent = String(st.pickingOrders ?? 0);
     $("stat-skus").textContent = String(st.skuCount ?? 0);
+    if ($("stat-pickup")) $("stat-pickup").textContent = String(st.pickupReadyOrders ?? 0);
+    if ($("stat-treatment")) $("stat-treatment").textContent = String(st.treatmentOrders ?? 0);
 
     const overdue = Number(st.overdueOrders || 0);
     const soon = Number(st.dueSoonOrders || 0);
@@ -51,6 +53,8 @@
     $("opt-interval").value = String(cfg.intervalMin ?? 60);
     $("opt-waiting").checked = Boolean(cfg.includeWaiting);
     $("opt-picking").checked = Boolean(cfg.includePicking);
+    if ($("opt-pickup")) $("opt-pickup").checked = cfg.includePickupReady !== false;
+    if ($("opt-treatment")) $("opt-treatment").checked = cfg.includeTreatment !== false;
 
     $("last-sync").textContent = `Último envio: ${formatTime(st.lastSyncAt)}`;
     $("last-check").textContent = `Última checagem: ${formatTime(st.lastCheckAt)}`;
@@ -93,6 +97,18 @@
   $("opt-picking").addEventListener("change", (ev) => {
     updateConfig({ includePicking: ev.target.checked }, true);
   });
+
+  if ($("opt-pickup")) {
+    $("opt-pickup").addEventListener("change", (ev) => {
+      updateConfig({ includePickupReady: ev.target.checked }, true);
+    });
+  }
+
+  if ($("opt-treatment")) {
+    $("opt-treatment").addEventListener("change", (ev) => {
+      updateConfig({ includeTreatment: ev.target.checked }, true);
+    });
+  }
 
   $("btn-sync").addEventListener("click", () => {
     $("btn-sync").disabled = true;

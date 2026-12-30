@@ -290,6 +290,114 @@
       display: flex;
       flex-direction: column;
       box-shadow: var(--shadow);
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .combo-card.is-down {
+      border-color: rgba(225, 29, 63, 0.35);
+      opacity: 0.86;
+    }
+
+    .combo-card.is-down .poster-banner {
+      filter: saturate(0.55);
+    }
+
+    /* Barra de votação: funcionando (👍) vs caiu (👎) */
+    .combo-vote-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .combo-vote-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    .combo-vote-status.is-ok {
+      color: var(--green);
+    }
+
+    .combo-vote-status.is-down {
+      color: var(--brand);
+    }
+
+    .combo-rank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--green-soft);
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .combo-rank-pill.is-down {
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    .combo-vote-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .vote-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .vote-btn:active {
+      transform: scale(0.95);
+    }
+
+    .vote-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .vote-btn.is-up:hover,
+    .vote-btn.is-up.is-active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .vote-btn.is-down:hover,
+    .vote-btn.is-down.is-active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
     }
 
     .poster-banner {
@@ -815,6 +923,7 @@
     </a>
   </nav>
 
+  <script src="js/firebase-config.js?v=2"></script>
   <script>
     (function () {
       "use strict";
@@ -1003,6 +1112,154 @@
         els.modal.hidden = false;
       }
 
+      /* ── Votação ao vivo (👍 Funcionando / 👎 Não funciona) + Ranking dinâmico ── */
+      const VOTES_FIREBASE_PATH = "combos_votos/mais_esporte_2026";
+      const VOTES_CACHE_KEY = "combos_votes_cache_v1";
+      const DEVICE_ID_KEY = "combos_device_id_v1";
+
+      function getDeviceId() {
+        try {
+          let id = localStorage.getItem(DEVICE_ID_KEY);
+          if (!id) {
+            id = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+            localStorage.setItem(DEVICE_ID_KEY, id);
+          }
+          return id;
+        } catch (_e) {
+          return "dev_anon";
+        }
+      }
+
+      const myDeviceId = getDeviceId();
+      let votesByCombo = {};
+      try {
+        votesByCombo = JSON.parse(localStorage.getItem(VOTES_CACHE_KEY) || "{}") || {};
+      } catch (_e) {
+        votesByCombo = {};
+      }
+
+      function saveVotesCache() {
+        try {
+          localStorage.setItem(VOTES_CACHE_KEY, JSON.stringify(votesByCombo));
+        } catch (_e) {}
+      }
+
+      function getComboVoteStats(comboId) {
+        const map = votesByCombo && votesByCombo[comboId];
+        let up = 0;
+        let down = 0;
+        let mine = 0;
+        if (map && typeof map === "object") {
+          for (const [devId, entry] of Object.entries(map)) {
+            const val = typeof entry === "number" ? entry : entry && Number(entry.v);
+            if (val === 1) up++;
+            else if (val === -1) down++;
+            if (devId === myDeviceId && (val === 1 || val === -1)) {
+              mine = val;
+            }
+          }
+        }
+        return { up, down, score: up - down, total: up + down, mine };
+      }
+
+      function getFirebaseBaseUrl() {
+        const raw = window.BUSCASKU_FIREBASE_URL || "";
+        return String(raw).trim().replace(/\/+$/, "");
+      }
+
+      function castComboVote(comboId, dir) {
+        if (!comboId) return;
+        const stats = getComboVoteStats(comboId);
+        const nextVal = stats.mine === dir ? 0 : dir; // clicar no mesmo botão desfaz o voto
+
+        if (!votesByCombo[comboId] || typeof votesByCombo[comboId] !== "object") {
+          votesByCombo[comboId] = {};
+        }
+        if (nextVal === 0) {
+          delete votesByCombo[comboId][myDeviceId];
+        } else {
+          votesByCombo[comboId][myDeviceId] = { v: nextVal, at: Date.now() };
+        }
+        saveVotesCache();
+        renderCombos();
+
+        if (typeof showToast === "function") {
+          if (nextVal === 1) showToast("👍 Marcado como funcionando!");
+          else if (nextVal === -1) showToast("👎 Reportado que parou de funcionar");
+          else showToast("Voto removido");
+        }
+
+        const dbUrl = getFirebaseBaseUrl();
+        if (!dbUrl) return;
+        const endpoint =
+          dbUrl +
+          "/" +
+          VOTES_FIREBASE_PATH +
+          "/" +
+          encodeURIComponent(comboId) +
+          "/" +
+          encodeURIComponent(myDeviceId) +
+          ".json";
+        fetch(endpoint, {
+          method: nextVal === 0 ? "DELETE" : "PUT",
+          headers: nextVal === 0 ? undefined : { "Content-Type": "application/json" },
+          body: nextVal === 0 ? undefined : JSON.stringify({ v: nextVal, at: Date.now() }),
+        }).catch(function () {});
+      }
+
+      function subscribeComboVotes() {
+        const dbUrl = getFirebaseBaseUrl();
+        if (!dbUrl || typeof EventSource === "undefined") return;
+        let es = null;
+        let retryTimer = null;
+
+        function connect() {
+          if (es) {
+            try { es.close(); } catch (_e) {}
+          }
+          try {
+            es = new EventSource(dbUrl + "/" + VOTES_FIREBASE_PATH + ".json");
+          } catch (_e) {
+            return;
+          }
+          es.addEventListener("put", function (ev) {
+            try {
+              const msg = JSON.parse(ev.data);
+              const path = msg.path || "/";
+              if (path === "/") {
+                votesByCombo = msg.data && typeof msg.data === "object" ? msg.data : {};
+              } else {
+                const segs = path.replace(/^\/+/, "").split("/");
+                if (segs.length === 1) {
+                  if (msg.data === null) delete votesByCombo[segs[0]];
+                  else votesByCombo[segs[0]] = msg.data;
+                } else if (segs.length >= 2) {
+                  if (!votesByCombo[segs[0]] || typeof votesByCombo[segs[0]] !== "object") {
+                    votesByCombo[segs[0]] = {};
+                  }
+                  if (msg.data === null) delete votesByCombo[segs[0]][segs[1]];
+                  else votesByCombo[segs[0]][segs[1]] = msg.data;
+                }
+              }
+              saveVotesCache();
+              renderCombos();
+            } catch (_e) {}
+          });
+          es.onerror = function () {
+            if (es) {
+              try { es.close(); } catch (_e) {}
+              es = null;
+            }
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(connect, 6000);
+          };
+        }
+        connect();
+      }
+
+      const COMBO_ORIG_INDEX = new Map();
+      COMBOS.forEach(function (c, i) { COMBO_ORIG_INDEX.set(c.id, i); });
+
       function renderCombos() {
         const qNorm = norm(query);
         const list = COMBOS.filter(function (c) {
@@ -1016,9 +1273,19 @@
           return true;
         });
 
+        // Ordena pelo ranking vivo: quem está funcionando sobe, quem parou de funcionar cai
+        list.sort(function (a, b) {
+          const sa = getComboVoteStats(a.id);
+          const sb = getComboVoteStats(b.id);
+          if (sb.score !== sa.score) return sb.score - sa.score;
+          if (sb.up !== sa.up) return sb.up - sa.up;
+          if (sa.down !== sb.down) return sa.down - sb.down;
+          return (COMBO_ORIG_INDEX.get(a.id) || 0) - (COMBO_ORIG_INDEX.get(b.id) || 0);
+        });
+
         els.resultMeta.textContent =
           list.length === COMBOS.length
-            ? "Exibindo todos os " + list.length + " combos vigentes · toque na foto para ampliar ou no SKU para copiar"
+            ? "Exibindo todos os " + list.length + " combos · ordenados por status (👍 sobe · 👎 desce)"
             : "Exibindo " + list.length + " de " + COMBOS.length + " combos";
 
         els.grid.innerHTML = "";
@@ -1028,9 +1295,12 @@
         }
 
         const frag = document.createDocumentFragment();
-        list.forEach(function (c) {
+        list.forEach(function (c, rankIdx) {
+          const vStats = getComboVoteStats(c.id);
+          const isDown = vStats.score < 0;
+          const isUp = vStats.score > 0;
           const card = document.createElement("article");
-          card.className = "combo-card";
+          card.className = "combo-card" + (isDown ? " is-down" : "");
 
           const printsHtml = (c.prints || []).map(function (pr) {
             return (
@@ -1045,6 +1315,33 @@
             );
           }).join("");
 
+          const statusHtml = isUp
+            ? '<span class="combo-rank-pill">#' + (rankIdx + 1) + '</span><span>Funcionando</span>'
+            : isDown
+              ? '<span class="combo-rank-pill is-down">Caiu</span><span>' + (vStats.down >= 2 ? "Não funciona" : "Possível queda") + '</span>'
+              : '<span>Funcionando no caixa?</span>';
+
+          const voteBarHtml =
+            '<div class="combo-vote-bar">' +
+              '<div class="combo-vote-status' + (isUp ? " is-ok" : isDown ? " is-down" : "") + '">' +
+                statusHtml +
+              '</div>' +
+              '<div class="combo-vote-actions">' +
+                '<button type="button" class="vote-btn is-up' + (vStats.mine === 1 ? " is-active" : "") + '" data-vote-combo="' + escapeHtml(c.id) + '" data-vote-dir="1" aria-pressed="' + (vStats.mine === 1 ? "true" : "false") + '" title="Confirmar que o combo está funcionando">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>' +
+                  '</svg>' +
+                  '<span>' + vStats.up + '</span>' +
+                '</button>' +
+                '<button type="button" class="vote-btn is-down' + (vStats.mine === -1 ? " is-active" : "") + '" data-vote-combo="' + escapeHtml(c.id) + '" data-vote-dir="-1" aria-pressed="' + (vStats.mine === -1 ? "true" : "false") + '" title="Reportar que o combo parou de funcionar">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path>' +
+                  '</svg>' +
+                  '<span>' + vStats.down + '</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
           card.innerHTML =
             '<div class="poster-banner ' + c.tone + '">' +
               '<div class="poster-top">' +
@@ -1058,6 +1355,7 @@
               '</div>' +
             '</div>' +
             '<div class="card-body">' +
+              voteBarHtml +
               '<div class="print-row">' + printsHtml + '</div>' +
               '<div class="sku-grid"></div>' +
             '</div>';
@@ -1220,9 +1518,16 @@
       updateCampaignDays();
       renderCombos();
       renderChecklist();
+      els.grid.addEventListener("click", function (ev) {
+        const voteBtn = ev.target.closest("[data-vote-combo]");
+        if (!voteBtn) return;
+        ev.stopPropagation();
+        castComboVote(voteBtn.dataset.voteCombo, Number(voteBtn.dataset.voteDir));
+      });
+
+      subscribeComboVotes();
     })();
   </script>
-  <script src="js/firebase-config.js?v=2" defer></script>
   <script src="js/analytics.js?v=4" defer></script>
 </body>
 </html>

@@ -109,6 +109,11 @@
 
   const $ = (sel) => document.querySelector(sel);
 
+  let activeOmsTab = "separacao"; // "separacao" | "retirada" | "tratamento"
+  let pickupRemoteData = null;
+  let treatmentRemoteData = null;
+  let pickupFilter = "all"; // "all" | "overdue" | "soon" | "postponed"
+  let treatmentFilter = "all"; // "all" | "shipment" | "pickup"
   let D = [];
   let IM = [];
   let activeOrdersMeta = {};
@@ -685,7 +690,400 @@
     `;
   }
 
+  function formatShortDateBR(ms) {
+    const n = Number(ms || 0);
+    if (!Number.isFinite(n) || n <= 0) return "";
+    const d = new Date(n);
+    const pad = (x) => String(x).padStart(2, "0");
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+  }
+
+  function formatAgeDays(ms, now) {
+    const n = Number(ms || 0);
+    if (!Number.isFinite(n) || n <= 0) return "";
+    const diff = Math.max(0, now - n);
+    const hours = Math.floor(diff / 3600000);
+    if (hours < 24) return hours <= 1 ? "Hoje" : `Há ${hours}h`;
+    const days = Math.floor(hours / 24);
+    return `Há ${days}d`;
+  }
+
+  function getPickupDeadlineInfo(dlMs, now) {
+    const dl = Number(dlMs || 0);
+    if (!Number.isFinite(dl) || dl <= 0) {
+      return { level: "none", label: "", title: "" };
+    }
+    const diff = dl - now;
+    const dateStr = formatShortDateBR(dl);
+    if (diff <= 0) {
+      const days = Math.max(1, Math.floor(Math.abs(diff) / 86400000));
+      return {
+        level: "overdue",
+        label: `Prazo vencido (${dateStr})`,
+        title: `Prazo de retirada venceu há ${days} dia(s) (${dateStr})`,
+      };
+    }
+    if (diff <= 48 * 3600000) {
+      const hrs = Math.max(1, Math.ceil(diff / 3600000));
+      return {
+        level: "soon",
+        label: hrs <= 24 ? `Vence em ${hrs}h (${dateStr})` : `Vence em breve (${dateStr})`,
+        title: `Prazo final de retirada: ${dateStr}`,
+      };
+    }
+    return {
+      level: "ok",
+      label: `Retirar até ${dateStr}`,
+      title: `Prazo final de retirada: ${dateStr}`,
+    };
+  }
+
+  function getTreatmentReasonLabel(trType) {
+    const key = String(trType || "").toUpperCase();
+    if (key === "DELIVERY_FAILED") return "Entrega não realizada";
+    if (key === "PICKUP_FAIL") return "Retirada não realizada";
+    if (key === "ORDER_NOT_PAID") return "Pedido não pago";
+    return "Em tratamento";
+  }
+
+  function updateOmsTabBadges() {
+    const sepBadge = $("#oms-tab-badge-sep");
+    const pickupBadge = $("#oms-tab-badge-pickup");
+    const trBadge = $("#oms-tab-badge-treatment");
+
+    if (sepBadge) {
+      const pendingOrdersCount = Object.keys(activeOrdersMeta || {}).length;
+      const sepCount = pendingOrdersCount > 0 ? pendingOrdersCount : D.length;
+      sepBadge.textContent = String(sepCount);
+    }
+    if (pickupBadge) {
+      const pOrders = pickupRemoteData && Array.isArray(pickupRemoteData.orders) ? pickupRemoteData.orders.length : 0;
+      pickupBadge.textContent = String(pOrders);
+    }
+    if (trBadge) {
+      const tOrders = treatmentRemoteData && Array.isArray(treatmentRemoteData.orders) ? treatmentRemoteData.orders.length : 0;
+      trBadge.textContent = String(tOrders);
+    }
+  }
+
+  function prepareAuxOrderItem(rawItem, orderId) {
+    const base = {
+      ...rawItem,
+      p: Array.isArray(rawItem.p) && rawItem.p.length ? rawItem.p : [orderId],
+      i: -1,
+    };
+    enrichItemWithCatalog(base);
+    return base;
+  }
+
+  function orderMatchesQuery(order, queryTokens) {
+    if (!queryTokens.length) return true;
+    const reasonText = getTreatmentReasonLabel(order.tr);
+    const hayParts = [
+      order.id,
+      order.t === "PICKUP" ? "retirada pickup" : order.t === "SHIPMENT" ? "envio shipment" : "",
+      reasonText,
+      order.trInfo || "",
+    ];
+    (order.items || []).forEach((it) => {
+      hayParts.push(it.n, it.b, it.g, it.c, it.s, it.k, it.f, it.sf, it.skuFull, it.e, it.eanFull);
+    });
+    const hay = norm(hayParts.join(" "));
+    return queryTokens.every((t) => hay.includes(t));
+  }
+
+  function renderAuxCardHtml(e, idx, T) {
+    const qty = Number(e.q) > 0 ? Number(e.q) : 1;
+    return `
+      <article class="product-card sep-card oms-aux-card" data-i="${idx}">
+        <div class="card-top-section">
+          <div class="card-image-box" tabindex="0" role="button" title="Toque para abrir Foto, QR Code e Barras">
+            ${renderProductImgHtml(e, "card-img")}
+            ${qty > 1 ? `<span class="sep-qty-badge">×${qty}</span>` : ""}
+            <span class="qr-hover-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+                <rect x="14" y="14" width="3" height="3"></rect>
+                <line x1="21" y1="14" x2="21" y2="14.01"></line>
+                <line x1="21" y1="21" x2="21" y2="21.01"></line>
+                <line x1="14" y1="21" x2="17" y2="21"></line>
+              </svg>
+              <span>QR</span>
+            </span>
+          </div>
+          <div class="card-info-col">
+            <div class="card-meta-top-row">
+              <div class="card-badges-wrap">
+                <span class="publico-tag sep-brand-badge">${esc(e.b || "Outras")}</span>
+                <span class="category-inline-tag">${esc(e.g || "Acessórios")}</span>
+              </div>
+            </div>
+            <h2 class="product-name">${hl(e.n || "", T)}</h2>
+            <div class="card-details-lines">
+              <div class="detail-line"><span class="detail-label">Tam.:</span> <span class="detail-value">${getSizeColorClass(e.s)
+        ? `<span class="sep-size-badge ${getSizeColorClass(e.s)}">${esc(e.s)}</span>`
+        : esc(e.s || "—")
+      }${qty > 1 ? ` · ×${qty}` : ""}</span></div>
+              <div class="detail-line"><span class="detail-label">Cor:</span> <span class="detail-value">${esc(cap(e.c || "—"))}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-bottom-section">
+          <button type="button" class="sku-copy-btn" data-copy-sku="${esc(e.skuFull || e.f)}" title="Toque para copiar o código completo">
+            <span class="sku-code-wrap">
+              <span class="sku-label-tiny">Código / SKU</span>
+              <span class="sku-value">${esc(e.skuFull || e.f)}</span>
+            </span>
+            <span class="sku-action-hint" data-default-label="Copiar">Copiar</span>
+          </button>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderAuxTab(mode) {
+    const isPickup = mode === "retirada";
+    const remote = isPickup ? pickupRemoteData : treatmentRemoteData;
+    const rawOrders = remote && Array.isArray(remote.orders) ? remote.orders : [];
+    const now = Date.now();
+    const q = ($("#q") && $("#q").value) || "";
+    const T = qt(q);
+    $("#cl").hidden = !q;
+
+    const summaryEl = $("#oms-aux-summary");
+    const chipsEl = $("#oms-aux-chips");
+    const gridEl = $("#g");
+
+    // Enriquecer itens com o catálogo local para foto/SKU12/EAN
+    const enrichedOrders = rawOrders.map((ord) => ({
+      ...ord,
+      items: (Array.isArray(ord.items) ? ord.items : []).map((it) => prepareAuxOrderItem(it, ord.id)),
+    }));
+
+    const totalUnitsAll = enrichedOrders.reduce(
+      (acc, o) => acc + o.items.reduce((s, it) => s + (Number(it.q) || 1), 0),
+      0
+    );
+    const totalValAll = enrichedOrders.reduce(
+      (acc, o) => acc + (Number.isFinite(Number(o.v)) ? Number(o.v) : 0),
+      0
+    );
+    const updatedLabel = remote && remote.updatedLabel ? `Atualizado ${remote.updatedLabel}` : "";
+
+    if (isPickup) {
+      const overdueCount = enrichedOrders.filter((o) => getPickupDeadlineInfo(o.dl, now).level === "overdue").length;
+      const soonCount = enrichedOrders.filter((o) => getPickupDeadlineInfo(o.dl, now).level === "soon").length;
+      const postponedCount = enrichedOrders.filter((o) => Number(o.po) > 0).length;
+
+      if (summaryEl) {
+        const valText = totalValAll > 0
+          ? totalValAll.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+          : "";
+        summaryEl.innerHTML = `
+          <div class="oms-aux-summary-main">
+            <strong>${enrichedOrders.length} ${enrichedOrders.length === 1 ? "pedido pronto" : "pedidos prontos"} para retirada</strong>
+            <span>${totalUnitsAll} ${totalUnitsAll === 1 ? "peça" : "peças"}${valText ? ` · ${esc(valText)}` : ""}</span>
+          </div>
+          ${updatedLabel ? `<span class="oms-aux-updated">${esc(updatedLabel)}</span>` : ""}
+        `;
+      }
+
+      if (chipsEl) {
+        chipsEl.innerHTML = `
+          <button type="button" class="sep-chip${pickupFilter === "all" ? " on" : ""}" data-aux-filter="all">Todos (${enrichedOrders.length})</button>
+          ${overdueCount > 0 ? `<button type="button" class="sep-chip sep-chip-urgent${pickupFilter === "overdue" ? " on" : ""}" data-aux-filter="overdue">Prazo vencido (${overdueCount})</button>` : ""}
+          ${soonCount > 0 ? `<button type="button" class="sep-chip${pickupFilter === "soon" ? " on" : ""}" data-aux-filter="soon">Vence em breve (${soonCount})</button>` : ""}
+          ${postponedCount > 0 ? `<button type="button" class="sep-chip${pickupFilter === "postponed" ? " on" : ""}" data-aux-filter="postponed">Prorrogados (${postponedCount})</button>` : ""}
+        `;
+      }
+    } else {
+      const shipCount = enrichedOrders.filter((o) => o.t === "SHIPMENT" || o.tr === "DELIVERY_FAILED").length;
+      const pickFailCount = enrichedOrders.filter((o) => o.t === "PICKUP" || o.tr === "PICKUP_FAIL").length;
+
+      if (summaryEl) {
+        const valText = totalValAll > 0
+          ? totalValAll.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+          : "";
+        summaryEl.innerHTML = `
+          <div class="oms-aux-summary-main">
+            <strong>${enrichedOrders.length} ${enrichedOrders.length === 1 ? "pedido" : "pedidos"} em tratamento</strong>
+            <span>${totalUnitsAll} ${totalUnitsAll === 1 ? "peça" : "peças"}${valText ? ` · ${esc(valText)}` : ""}</span>
+          </div>
+          ${updatedLabel ? `<span class="oms-aux-updated">${esc(updatedLabel)}</span>` : ""}
+        `;
+      }
+
+      if (chipsEl) {
+        chipsEl.innerHTML = `
+          <button type="button" class="sep-chip${treatmentFilter === "all" ? " on" : ""}" data-aux-filter="all">Todos (${enrichedOrders.length})</button>
+          ${shipCount > 0 ? `<button type="button" class="sep-chip${treatmentFilter === "shipment" ? " on" : ""}" data-aux-filter="shipment">Envio · Entrega falhou (${shipCount})</button>` : ""}
+          ${pickFailCount > 0 ? `<button type="button" class="sep-chip${treatmentFilter === "pickup" ? " on" : ""}" data-aux-filter="pickup">Retirada · Não retirado (${pickFailCount})</button>` : ""}
+        `;
+      }
+    }
+
+    const filtered = enrichedOrders.filter((o) => {
+      if (!orderMatchesQuery(o, T)) return false;
+      if (isPickup) {
+        if (pickupFilter === "overdue") return getPickupDeadlineInfo(o.dl, now).level === "overdue";
+        if (pickupFilter === "soon") return getPickupDeadlineInfo(o.dl, now).level === "soon";
+        if (pickupFilter === "postponed") return Number(o.po) > 0;
+      } else {
+        if (treatmentFilter === "shipment") return o.t === "SHIPMENT" || o.tr === "DELIVERY_FAILED";
+        if (treatmentFilter === "pickup") return o.t === "PICKUP" || o.tr === "PICKUP_FAIL";
+      }
+      return true;
+    });
+
+    list = [];
+
+    if (!remote) {
+      gridEl.innerHTML = `
+        <div class="sep-empty-msg">
+          Aguardando sincronização de <strong>${isPickup ? "Disponível para Retirada" : "Pedidos em Tratamento"}</strong>.<br>
+          Recarregue a extensão <strong>BuscaSKU — Sync Linx OMS</strong> no Chrome e clique em <em>Sincronizar agora</em>.
+        </div>
+      `;
+      return;
+    }
+
+    if (!filtered.length) {
+      const hasFilter = Boolean(q.trim()) || (isPickup ? pickupFilter !== "all" : treatmentFilter !== "all");
+      gridEl.innerHTML = `
+        <div class="sep-empty-msg">
+          ${hasFilter
+            ? `Nenhum pedido encontrado${q.trim() ? ` para “${esc(q.trim())}”` : ""} neste filtro.<br><button type="button" data-a="clr-aux">Limpar filtros</button>`
+            : isPickup
+              ? "Nenhum pedido aguardando retirada no momento."
+              : "Nenhum pedido em tratamento no momento. 🎉"}
+        </div>
+      `;
+      return;
+    }
+
+    let h = "";
+    filtered.forEach((ord) => {
+      const totalLabel =
+        Number(ord.v) > 0
+          ? Number(ord.v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+          : "";
+      const itemCount = ord.items.reduce((s, it) => s + (Number(it.q) || 1), 0);
+      const countLabel = `${itemCount} ${itemCount === 1 ? "peça" : "peças"}`;
+
+      if (isPickup) {
+        const dlInfo = getPickupDeadlineInfo(ord.dl, now);
+        const readyDate = formatShortDateBR(ord.at);
+        const isOverdue = dlInfo.level === "overdue";
+
+        h += `
+          <div class="sep-order-header oms-aux-order-header${isOverdue ? " is-overdue" : ""}">
+            <div class="sep-order-header-left">
+              <strong class="sep-order-title">Pedido ${esc(ord.id)}</strong>
+              <button type="button" class="oms-copy-order-btn" data-copy-order="${esc(ord.id)}" title="Copiar número do pedido">Copiar</button>
+              <span class="sep-delivery-badge is-pickup">Pronto p/ retirada</span>
+              ${Number(ord.po) > 0 ? `<span class="oms-aux-tag is-postponed">Prorrogado ${Number(ord.po)}×</span>` : ""}
+              ${readyDate ? `<span class="oms-aux-meta-date">Pronto em ${esc(readyDate)}</span>` : ""}
+            </div>
+            <div class="sep-order-header-right">
+              ${totalLabel ? `<span class="sep-order-value">${esc(totalLabel)}</span>` : ""}
+              ${dlInfo.level !== "none" ? `<span class="sep-sla-badge is-${dlInfo.level}" title="${esc(dlInfo.title)}">${esc(dlInfo.label)}</span>` : ""}
+              <span class="sep-order-count">${countLabel}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        const typeBadge =
+          ord.t === "PICKUP"
+            ? `<span class="sep-delivery-badge is-pickup">Retirada</span>`
+            : ord.t === "SHIPMENT"
+              ? `<span class="sep-delivery-badge is-shipment">Envio</span>`
+              : "";
+        const reasonLabel = getTreatmentReasonLabel(ord.tr);
+        const trTime = ord.trAt || ord.at || 0;
+        const ageText = formatAgeDays(trTime, now);
+        const trDate = formatShortDateBR(trTime);
+
+        h += `
+          <div class="sep-order-header oms-aux-order-header is-treatment">
+            <div class="sep-order-header-left">
+              <strong class="sep-order-title">Pedido ${esc(ord.id)}</strong>
+              <button type="button" class="oms-copy-order-btn" data-copy-order="${esc(ord.id)}" title="Copiar número do pedido">Copiar</button>
+              ${typeBadge}
+              <span class="oms-aux-tag is-treatment">${esc(reasonLabel)}</span>
+            </div>
+            <div class="sep-order-header-right">
+              ${totalLabel ? `<span class="sep-order-value">${esc(totalLabel)}</span>` : ""}
+              ${ageText ? `<span class="oms-aux-meta-date">${esc(ageText)}${trDate ? ` · ${esc(trDate)}` : ""}</span>` : ""}
+              <span class="sep-order-count">${countLabel}</span>
+            </div>
+          </div>
+          ${ord.trInfo ? `<div class="oms-aux-info-note">Obs.: ${esc(ord.trInfo)}</div>` : ""}
+        `;
+      }
+
+      ord.items.forEach((it) => {
+        const idx = list.length;
+        list.push(it);
+        h += renderAuxCardHtml(it, idx, T);
+      });
+    });
+
+    gridEl.innerHTML = h;
+  }
+
+  function setOmsTab(nextTab) {
+    const valid = nextTab === "retirada" || nextTab === "tratamento" ? nextTab : "separacao";
+    if (activeOmsTab !== valid) {
+      activeOmsTab = valid;
+      if ($("#q")) $("#q").value = "";
+    }
+
+    document.querySelectorAll("[data-oms-tab]").forEach((btn) => {
+      const isAct = btn.dataset.omsTab === activeOmsTab;
+      btn.classList.toggle("is-active", isAct);
+      btn.setAttribute("aria-selected", String(isAct));
+    });
+
+    const isSep = activeOmsTab === "separacao";
+    const auxToolbar = $("#oms-aux-toolbar");
+    const progressWrap = $("#sep-progress-wrap");
+    const filtersDrawer = $("#sep-filters-drawer");
+    const scanBtn = $("#scan-open-btn");
+    const filtersToggleBtn = $("#sep-filters-toggle-btn");
+    const emptyDrop = $("#empty-dropzone");
+    const homeHist = $("#home-history-section");
+    const searchWrap = $("#search-wrap");
+
+    if (auxToolbar) auxToolbar.hidden = isSep;
+    if (scanBtn) scanBtn.hidden = !isSep;
+    if (filtersToggleBtn) filtersToggleBtn.hidden = !isSep;
+
+    if (isSep) {
+      const hasItems = D.length > 0;
+      if (searchWrap) searchWrap.hidden = !hasItems;
+      if (progressWrap) progressWrap.hidden = !hasItems;
+      if (filtersDrawer) filtersDrawer.hidden = !hasItems;
+      if (emptyDrop) emptyDrop.hidden = hasItems;
+      if (homeHist) homeHist.hidden = hasItems || historyCache.length === 0;
+    } else {
+      if (searchWrap) searchWrap.hidden = false;
+      if (progressWrap) progressWrap.hidden = true;
+      if (filtersDrawer) filtersDrawer.hidden = true;
+      if (emptyDrop) emptyDrop.hidden = true;
+      if (homeHist) homeHist.hidden = true;
+    }
+
+    render();
+  }
+
   function render() {
+    updateOmsTabBadges();
+    if (activeOmsTab !== "separacao") {
+      renderAuxTab(activeOmsTab);
+      return;
+    }
     if (!D.length) {
       $("#g").innerHTML = "";
       updateProgressBar();
@@ -987,6 +1385,11 @@
       qtyEl.hidden = true;
     }
 
+    const chosenBtnEl = $("#dm-chosen-btn");
+    if (chosenBtnEl) {
+      chosenBtnEl.hidden = activeOmsTab !== "separacao";
+    }
+
     $("#dm-title").textContent = e.n;
     const eanDisplay = e.eanFull && e.eanFull !== "—" ? e.eanFull : "";
     $("#dm-meta").textContent = `${cap(e.c)} • ${e.g}${eanDisplay ? ` • EAN ${eanDisplay}` : ""}`;
@@ -1228,6 +1631,10 @@
   function tap(i, cardEl) {
     const e = list[i];
     if (!e) return;
+    if (activeOmsTab !== "separacao") {
+      show(i, "photo");
+      return;
+    }
     const now = Date.now();
     clearTimeout(tm);
     if (li === e.f && now - lt < 320) {
@@ -1417,16 +1824,18 @@
         a.localeCompare(b)
     );
 
-    $("#empty-dropzone").hidden = true;
-    const homeHist = $("#home-history-section");
-    if (homeHist) homeHist.hidden = true;
-    $("#search-wrap").hidden = false;
-    const drawer = $("#sep-filters-drawer");
-    if (drawer) {
-      drawer.hidden = false;
-      drawer.classList.toggle("is-open", isFiltersOpen);
+    if (activeOmsTab === "separacao") {
+      $("#empty-dropzone").hidden = true;
+      const homeHist = $("#home-history-section");
+      if (homeHist) homeHist.hidden = true;
+      $("#search-wrap").hidden = false;
+      const drawer = $("#sep-filters-drawer");
+      if (drawer) {
+        drawer.hidden = false;
+        drawer.classList.toggle("is-open", isFiltersOpen);
+      }
+      $("#q").value = "";
     }
-    $("#q").value = "";
 
     if (D.length === 0) {
       warnBanner.textContent =
@@ -1779,6 +2188,40 @@
   });
 
   document.addEventListener("click", (ev) => {
+    const omsTabBtn = ev.target.closest("[data-oms-tab]");
+    if (omsTabBtn) {
+      setOmsTab(omsTabBtn.dataset.omsTab);
+      return;
+    }
+
+    const auxFilterBtn = ev.target.closest("[data-aux-filter]");
+    if (auxFilterBtn) {
+      const val = auxFilterBtn.dataset.auxFilter || "all";
+      if (activeOmsTab === "retirada") pickupFilter = val;
+      else if (activeOmsTab === "tratamento") treatmentFilter = val;
+      render();
+      return;
+    }
+
+    const copyOrderBtn = ev.target.closest("[data-copy-order]");
+    if (copyOrderBtn) {
+      ev.stopPropagation();
+      const oid = copyOrderBtn.dataset.copyOrder;
+      const done = () => {
+        copyOrderBtn.textContent = "Copiado ✓";
+        showToast(`Pedido ${oid} copiado!`);
+        setTimeout(() => {
+          copyOrderBtn.textContent = "Copiar";
+        }, 1400);
+      };
+      try {
+        navigator.clipboard.writeText(oid).then(done, done);
+      } catch (_x) {
+        done();
+      }
+      return;
+    }
+
     const checkBtn = ev.target.closest("[data-check]");
     if (checkBtn) {
       ev.stopPropagation();
@@ -1881,6 +2324,11 @@
       B = "";
       onlyPending = false;
       onlyUrgent = false;
+      render();
+    } else if (d.a === "clr-aux") {
+      if ($("#q")) $("#q").value = "";
+      if (activeOmsTab === "retirada") pickupFilter = "all";
+      else if (activeOmsTab === "tratamento") treatmentFilter = "all";
       render();
     } else if (d.a === "bk") {
       closeDetail();
@@ -2875,6 +3323,22 @@
       return session;
     }
 
+    function applyPickupRemoteState(data) {
+      pickupRemoteData = data && typeof data === "object" ? data : null;
+      updateOmsTabBadges();
+      if (activeOmsTab === "retirada") {
+        render();
+      }
+    }
+
+    function applyTreatmentRemoteState(data) {
+      treatmentRemoteData = data && typeof data === "object" ? data : null;
+      updateOmsTabBadges();
+      if (activeOmsTab === "tratamento") {
+        render();
+      }
+    }
+
     let syncStarted = false;
     function startAuthorizedSync(session) {
       if (session && session.name) {
@@ -2884,6 +3348,12 @@
       syncStarted = true;
       if (sync.isConfigured()) {
         sync.subscribe(applyRemoteState, updateStatusPill);
+        if (typeof sync.subscribePickup === "function") {
+          sync.subscribePickup(applyPickupRemoteState);
+        }
+        if (typeof sync.subscribeTreatment === "function") {
+          sync.subscribeTreatment(applyTreatmentRemoteState);
+        }
       } else {
         updateStatusPill("unconfigured");
       }

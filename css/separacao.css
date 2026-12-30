@@ -1991,3 +1991,199 @@ html[data-theme="dark"] .sep-order-count.is-done {
   background: rgba(34, 197, 94, 0.18);
   border-color: rgba(74, 222, 128, 0.4);
 }
+
+
+/* ==========================================================================
+   ABAS OMS LOJA (SEPARAÇÃO | RETIRADA | TRATAMENTO) + CARDS AUXILIARES
+   ========================================================================== */
+.oms-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-page, #0f172a);
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+.oms-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  white-space: nowrap;
+}
+
+.oms-mode-tab:hover {
+  color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.oms-mode-tab.is-active {
+  background: var(--brand-primary, #d90429);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(217, 4, 41, 0.28);
+}
+
+.oms-mode-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--text-primary);
+}
+
+.oms-mode-tab.is-active .oms-mode-tab-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.oms-aux-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.oms-aux-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.oms-aux-summary-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.oms-aux-summary-main strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.oms-aux-summary-main span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.oms-aux-updated {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.oms-aux-chips {
+  padding-top: 2px;
+}
+
+.oms-copy-order-btn {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.oms-copy-order-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--brand-primary, #d90429);
+}
+
+.oms-aux-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.oms-aux-tag.is-postponed {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+:root[data-theme="dark"] .oms-aux-tag.is-postponed {
+  color: #fbbf24;
+}
+
+.oms-aux-tag.is-treatment {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+:root[data-theme="dark"] .oms-aux-tag.is-treatment {
+  color: #f87171;
+}
+
+.oms-aux-meta-date {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.oms-aux-order-header.is-treatment {
+  border-left: 3px solid #ef4444;
+}
+
+.oms-aux-info-note {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 520px) {
+  .oms-mode-tab {
+    padding: 6px 6px;
+    font-size: 0.76rem;
+    gap: 4px;
+  }
+  .oms-mode-tab-badge {
+    min-width: 19px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 0.68rem;
+  }
+}

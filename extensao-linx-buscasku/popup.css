@@ -122,6 +122,10 @@ h1 span {
   gap: 8px;
 }
 
+.stats.stats-sub {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .stat-card {
   background: #1e293b;
   border: 1px solid #334155;
@@ -237,8 +241,9 @@ select {
 }
 
 .checks {
-  display: flex;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 12px;
   padding-top: 6px;
   border-top: 1px solid #334155;
 }

@@ -674,6 +674,98 @@
     }
   }
 
+  /* ── Listas auxiliares em tempo real: Retirada (/retirada_ativa) e Tratamento (/tratamento_ativo) ── */
+  function createNodeSubscriber(nodePath) {
+    let source = null;
+    let timer = null;
+    let callback = null;
+    let state = null;
+
+    function emit() {
+      if (typeof callback === "function") {
+        try {
+          callback(state && typeof state === "object" ? { ...state } : null);
+        } catch (err) {
+          console.error(`[BuscaSkuSync] Erro no callback de ${nodePath}:`, err);
+        }
+      }
+    }
+
+    function stop() {
+      if (source) {
+        try {
+          source.close();
+        } catch (_e) {}
+        source = null;
+      }
+      clearTimeout(timer);
+      timer = null;
+    }
+
+    function connect() {
+      stop();
+      const dbUrl = getDbUrl();
+      if (!dbUrl) return;
+      try {
+        source = new EventSource(`${dbUrl}/${nodePath}.json`);
+      } catch (_e) {
+        return;
+      }
+      source.addEventListener("put", function (ev) {
+        try {
+          const msg = JSON.parse(ev.data);
+          const path = msg.path || "/";
+          if (path === "/") {
+            state = msg.data && typeof msg.data === "object" ? msg.data : null;
+          } else {
+            if (!state || typeof state !== "object") state = {};
+            const seg = path.replace(/^\/+/, "").split("/")[0];
+            if (seg) {
+              if (msg.data === null) delete state[seg];
+              else state[seg] = msg.data;
+            }
+          }
+          emit();
+        } catch (_e) {}
+      });
+      source.addEventListener("patch", function (ev) {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.data && typeof msg.data === "object") {
+            if (!state || typeof state !== "object") state = {};
+            for (const [k, v] of Object.entries(msg.data)) {
+              if (v === null) delete state[k];
+              else state[k] = v;
+            }
+            emit();
+          }
+        } catch (_e) {}
+      });
+      source.onerror = function () {
+        stop();
+        timer = setTimeout(connect, 6000);
+      };
+    }
+
+    return {
+      subscribe(cb) {
+        callback = cb;
+        connect();
+      },
+      disconnect: stop,
+    };
+  }
+
+  const pickupSub = createNodeSubscriber("retirada_ativa");
+  const treatmentSub = createNodeSubscriber("tratamento_ativo");
+
+  function disconnectAll() {
+    disconnect();
+    disconnectIssues();
+    pickupSub.disconnect();
+    treatmentSub.disconnect();
+  }
+
   window.addEventListener("pagehide", removePresence);
   window.addEventListener("beforeunload", removePresence);
   document.addEventListener("visibilitychange", function () {
@@ -689,7 +781,7 @@
     setUserName,
     isConfigured,
     subscribe,
-    disconnect,
+    disconnect: disconnectAll,
     publishActiveList,
     setChosen,
     setRupture,
@@ -699,5 +791,7 @@
     subscribeIssues,
     setItemIssue,
     clearItemIssue,
+    subscribePickup: pickupSub.subscribe,
+    subscribeTreatment: treatmentSub.subscribe,
   };
 })();

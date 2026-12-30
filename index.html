@@ -36,7 +36,7 @@
       } catch (_e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=45" />
+  <link rel="stylesheet" href="css/style.css?v=49" />
 </head>
 <body>
   <!-- Cabeçalho ultra-compacto: recolhe título e filtros ao rolar para maximizar produtos na tela -->
@@ -222,6 +222,29 @@
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </button>
+
+        <a
+          href="./sobre.html"
+          id="open-sobre-link"
+          class="kebab-menu-item"
+          role="menuitem"
+          title="Sobre o BuscaSKU — Como usar no caixa, salão e RFID"
+        >
+          <span class="kebab-item-icon is-sobre" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </span>
+          <span class="kebab-item-text">
+            <span class="kebab-item-title">Sobre o BuscaSKU</span>
+            <span class="kebab-item-sub">Como usar no caixa, salão e RFID</span>
+          </span>
+          <svg class="kebab-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
 
         <div class="kebab-menu-divider" role="separator"></div>
 
@@ -525,14 +548,16 @@
     <span>Site criado e desenvolvido por <strong>Mateus</strong></span>
     <span class="footer-sep" aria-hidden="true">·</span>
     <span class="footer-fire-wrap">
-      <canvas id="footer-fire-canvas" class="footer-fire-canvas" width="160" height="76" aria-hidden="true"></canvas>
+      <span class="footer-ember-halo" aria-hidden="true"></span>
+      <span class="footer-ember-core" aria-hidden="true"></span>
+      <canvas id="footer-fire-canvas" class="footer-fire-canvas" width="176" height="84" aria-hidden="true"></canvas>
       <button
         type="button"
         id="open-changelog-btn"
         class="footer-version-btn"
         title="Ver histórico de atualizações e novidades da versão"
       >
-        <span id="footer-version-text" class="footer-version-label">v4.10</span>
+        <span id="footer-version-text" class="footer-version-label">v4.11</span>
       </button>
     </span>
   </footer>
@@ -826,7 +851,7 @@
           </span>
           <div>
             <h3 id="changelog-modal-title" class="settings-modal-title">Atualizações do BuscaSKU</h3>
-            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.10</span>
+            <span id="changelog-current-label" class="changelog-head-sub">Build atual: v4.11</span>
           </div>
         </div>
         <button type="button" id="changelog-modal-close" class="qr-modal-close settings-close-inline" aria-label="Fechar notas da versão">&times;</button>
@@ -843,7 +868,8 @@
   <script src="catalogo.js?v=21"></script>
   <script src="js/qrcode.js?v=17"></script>
   <script src="js/barcode.js?v=1"></script>
-  <script src="js/app.js?v=43"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="js/app.js?v=47"></script>
   <script src="js/firebase-config.js?v=2" defer></script>
   <script src="js/analytics.js?v=4" defer></script>
 </body>

@@ -12,6 +12,8 @@
 const LINX_ORIGIN = "https://instore.linxoms.com.br";
 const DEFAULT_FIREBASE_URL = "https://busca-sku-aad8b-default-rtdb.firebaseio.com";
 const ACTIVE_PATH = "lista_ativa";
+const PICKUP_PATH = "retirada_ativa";
+const TREATMENT_PATH = "tratamento_ativo";
 const ALARM_NAME = "buscasku_linx_sync_alarm";
 const PAGE_SIZE = 30;
 const MAX_PAGES = 20;
@@ -22,6 +24,8 @@ const DEFAULT_CONFIG = {
   intervalMin: 60, // 5, 15, 30, 60 (1h), 120 (2h), 180 (3h), 360 (6h)
   includeWaiting: true,
   includePicking: true,
+  includePickupReady: true,
+  includeTreatment: true,
   firebaseUrl: DEFAULT_FIREBASE_URL,
 };
 
@@ -158,6 +162,8 @@ async function getState() {
     store: "",
     waitingOrders: 0,
     pickingOrders: 0,
+    pickupReadyOrders: 0,
+    treatmentOrders: 0,
     overdueOrders: 0,
     dueSoonOrders: 0,
     skuCount: 0,
@@ -165,6 +171,8 @@ async function getState() {
     lastCheckAt: 0,
     lastSyncAt: 0,
     lastHash: "",
+    lastPickupHash: "",
+    lastTreatmentHash: "",
   };
 }
 
@@ -229,31 +237,48 @@ async function ensureAlarm(config) {
   return scheduleAlarm(config);
 }
 
-async function fetchStoreContext() {
-  const url = `${LINX_ORIGIN}/api/centauro/user?_=${Date.now()}`;
-  const res = await fetchWithTimeout(url, {
-    method: "GET",
-    credentials: "include",
-    headers: { Accept: "application/json, text/plain, */*" },
-  });
+async function fetchLinxJson(url, errorLabel) {
+  let res;
+  try {
+    res = await fetchWithTimeout(url, {
+      method: "GET",
+      credentials: "include",
+      redirect: "manual",
+      headers: { Accept: "application/json, text/plain, */*" },
+    });
+  } catch (err) {
+    const msg = err && err.message ? err.message : "Falha de rede";
+    throw new Error(`${errorLabel}: ${msg} (verifique internet e se o Linx está aberto no Chrome)`);
+  }
 
-  if (res.status === 401 || res.status === 403 || res.redirected) {
-    const err = new Error("AUTH_REQUIRED");
+  if (
+    res.type === "opaqueredirect" ||
+    (res.status >= 300 && res.status < 400) ||
+    res.status === 401 ||
+    res.status === 403 ||
+    res.redirected
+  ) {
+    const err = new Error(`Sessão expirada em ${errorLabel} — atualize (F5) a aba do Linx OMS no Chrome`);
     err.code = "AUTH_REQUIRED";
     throw err;
   }
   if (!res.ok) {
-    throw new Error(`Erro HTTP ${res.status} ao consultar loja no Linx`);
+    throw new Error(`${errorLabel}: Erro HTTP ${res.status}`);
   }
 
   const contentType = res.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) {
-    const err = new Error("AUTH_REQUIRED");
+    const err = new Error(`Sessão expirada em ${errorLabel} — atualize (F5) a aba do Linx OMS no Chrome`);
     err.code = "AUTH_REQUIRED";
     throw err;
   }
 
-  const raw = await res.json();
+  return res.json();
+}
+
+async function fetchStoreContext() {
+  const url = `${LINX_ORIGIN}/api/centauro/user?_=${Date.now()}`;
+  const raw = await fetchLinxJson(url, "Linx (usuário/loja)");
   const clientId = raw && raw.organization && raw.organization.id ? String(raw.organization.id) : "";
   const locationId = raw && raw.currentLocation && raw.currentLocation.id ? String(raw.currentLocation.id) : "";
   const tradingName =
@@ -314,22 +339,7 @@ async function fetchFulfillmentsByStatus(ctx, status) {
   const all = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const url = buildFulfillmentsUrl(ctx, status, page);
-    const res = await fetchWithTimeout(url, {
-      method: "GET",
-      credentials: "include",
-      headers: { Accept: "application/json, text/plain, */*" },
-    });
-
-    if (res.status === 401 || res.status === 403 || res.redirected) {
-      const err = new Error("AUTH_REQUIRED");
-      err.code = "AUTH_REQUIRED";
-      throw err;
-    }
-    if (!res.ok) {
-      throw new Error(`Erro HTTP ${res.status} ao buscar status ${status}`);
-    }
-
-    const body = await res.json();
+    const body = await fetchLinxJson(url, `Linx (${status})`);
     const rows = Array.isArray(body && body.data) ? body.data : [];
     all.push(...rows);
 
@@ -338,6 +348,221 @@ async function fetchFulfillmentsByStatus(ctx, status) {
     }
   }
   return all;
+}
+
+function buildTreatmentFulfillmentsUrl(ctx, page) {
+  const params = new URLSearchParams();
+  params.append("includes[]", "order");
+  params.append("includes[]", "treatments");
+
+  params.set("filterGroups[1][join]", "treatments");
+  params.set("filterGroups[1][filters][0][property]", "processed");
+  params.set("filterGroups[1][filters][0][condition]", "eq");
+  params.set("filterGroups[1][filters][0][value]", "false");
+
+  params.set("filterGroups[1][filters][1][property]", "type");
+  params.set("filterGroups[1][filters][1][condition]", "neq");
+  params.set("filterGroups[1][filters][1][value]", "POOL_REDIRECTION");
+
+  params.set("filterGroups[1][filters][2][property]", "type");
+  params.set("filterGroups[1][filters][2][condition]", "neq");
+  params.set("filterGroups[1][filters][2][value]", "ORDER_NOT_PAID");
+
+  params.set("filterGroups[2][filters][0][property]", "locationId");
+  params.set("filterGroups[2][filters][0][condition]", "eq");
+  params.set("filterGroups[2][filters][0][value]", ctx.locationId);
+
+  params.set("filterGroups[2][filters][1][property]", "status");
+  params.set("filterGroups[2][filters][1][condition]", "eq");
+  params.set("filterGroups[2][filters][1][value]", "TREATMENT");
+
+  params.set("filterGroups[2][filters][2][property]", "ownership");
+  params.set("filterGroups[2][filters][2][operation]", "whereIn");
+  ctx.ownerships.forEach((ow) => params.append("filterGroups[2][filters][2][value][]", ow));
+
+  params.set("filterGroups[2][filters][3][property]", "channelId");
+  params.set("filterGroups[2][filters][3][operation]", "whereIn");
+  ctx.channels.forEach((ch) => params.append("filterGroups[2][filters][3][value][]", ch));
+
+  params.set("simplePaginate", "true");
+  params.set("sort[asc]", "billingDeadlineAt");
+  params.set("groupBy", "fulfillment.fulfillmentId");
+  params.set("page", String(page));
+  params.set("pageSize", String(PAGE_SIZE));
+
+  return `${LINX_ORIGIN}/api/proxy/order-ms/clients/${encodeURIComponent(ctx.clientId)}/fulfillments?${params.toString()}`;
+}
+
+async function fetchTreatmentFulfillments(ctx) {
+  const all = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const url = buildTreatmentFulfillmentsUrl(ctx, page);
+    const body = await fetchLinxJson(url, "Linx (TREATMENT)");
+    const rows = Array.isArray(body && body.data) ? body.data : [];
+    all.push(...rows);
+
+    if (rows.length < PAGE_SIZE || !body.nextPageUrl) {
+      break;
+    }
+  }
+  return all;
+}
+
+function parseIsoMs(raw) {
+  if (!raw) return 0;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+// Monta lista agrupada por pedido para Retirada (PICKUP_READY) e Tratamento (TREATMENT)
+// 100% sem PII: ignora customer, pickup.name/document/token, billingAddress e shipment.address.
+function buildOrdersFromFulfillments(fulfillments, mode) {
+  const orders = [];
+  const seen = new Set();
+  let totalUnits = 0;
+
+  for (const f of fulfillments) {
+    if (!f || !f.items || typeof f.items !== "object") continue;
+    const orderDisplay = `${f.orderId || ""}-${f.id || ""}`.replace(/^-|-$/g, "");
+    if (!orderDisplay || seen.has(orderDisplay)) continue;
+    seen.add(orderDisplay);
+
+    const fStatus = String(f.status || "").toUpperCase();
+    const fType = String(f.type || "").toUpperCase();
+    const rawTotal =
+      (f.totals && (f.totals.totalAmount ?? f.totals.itemsAmount)) ??
+      (f.order && f.order.total);
+    const totalVal = Number.isFinite(Number(rawTotal)) ? Number(rawTotal) : 0;
+
+    const processedAt = parseIsoMs(f.processedAt) || parseIsoMs(f.updatedAt) || parseIsoMs(f.createdAt);
+    const pickupDl = f.pickup && f.pickup.deadlineAt ? parseIsoMs(f.pickup.deadlineAt) : 0;
+    const putOffCount =
+      f.pickup && Array.isArray(f.pickup.putOffLoop) ? f.pickup.putOffLoop.length : 0;
+
+    // Tratamento ativo (se houver)
+    let trType = "";
+    let trAt = 0;
+    let trInfo = "";
+    if (Array.isArray(f.treatments) && f.treatments.length) {
+      const openTr =
+        f.treatments.find((t) => t && t.processed === false) || f.treatments[0];
+      if (openTr) {
+        trType = String(openTr.type || "").toUpperCase();
+        trAt = parseIsoMs(openTr.placedAt) || parseIsoMs(openTr.createdAt) || processedAt;
+        if (
+          openTr.extensionAttributes &&
+          typeof openTr.extensionAttributes.infos === "string"
+        ) {
+          trInfo = openTr.extensionAttributes.infos.replace(/\s+/g, " ").trim().slice(0, 140);
+        }
+      }
+    }
+
+    const orderItems = Array.isArray(f.order && f.order.items) ? f.order.items : [];
+    const orderItemBySku = new Map();
+    for (const oi of orderItems) {
+      if (oi && oi.sku) {
+        orderItemBySku.set(String(oi.sku).trim().toUpperCase(), oi);
+      }
+    }
+
+    const items = [];
+    for (const fi of Object.values(f.items)) {
+      if (!fi || !fi.sku) continue;
+      const qty = Math.max(
+        0,
+        Number(fi.quantity || 0) - Number(fi.canceledQuantity || 0) - Number(fi.returnedQuantity || 0)
+      );
+      if (qty <= 0) continue;
+
+      const skuClean = String(fi.sku).trim().toUpperCase();
+      const sku6 = skuClean.slice(0, 6);
+      const suf5 = skuClean.slice(6, 11);
+      const fullCode = suf5 ? `${sku6} ${suf5}` : sku6;
+      totalUnits += qty;
+
+      const oi = orderItemBySku.get(skuClean) || {};
+      const name = String(oi.name || `SKU ${skuClean}`).replace(/\s+/g, " ").trim();
+      const rawCat = Array.isArray(oi.categories) && oi.categories.length ? oi.categories[0] : "";
+      const ean = oi.gtin
+        ? String(oi.gtin).trim()
+        : oi.gtins && typeof oi.gtins === "object"
+          ? Object.keys(oi.gtins)[0] || "—"
+          : "—";
+      const imageUrl = typeof oi.image === "string" && /^https?:\/\//i.test(oi.image) ? oi.image.trim() : "";
+
+      items.push({
+        n: name,
+        b: detectBrand(name),
+        g: formatGroup(rawCat),
+        c: String(oi.color || "—").trim() || "—",
+        s: String(oi.size || "—").trim() || "—",
+        k: sku6,
+        f: fullCode,
+        sf: skuClean,
+        e: ean,
+        p: [orderDisplay],
+        q: qty,
+        i: -1,
+        img: imageUrl,
+      });
+    }
+
+    if (!items.length) continue;
+
+    const entry = {
+      id: orderDisplay,
+      t: fType === "PICKUP" || fType === "SHIPMENT" ? fType : "",
+      st: fStatus,
+      v: totalVal,
+      at: processedAt,
+      dl: mode === "pickup" ? pickupDl : parseDeadlineMs(f),
+      items,
+    };
+    if (putOffCount > 0) entry.po = putOffCount;
+    if (trType) entry.tr = trType;
+    if (trAt > 0) entry.trAt = trAt;
+    if (trInfo) entry.trInfo = trInfo;
+
+    orders.push(entry);
+  }
+
+  orders.sort((a, b) => {
+    if (mode === "pickup") {
+      const da = a.dl > 0 ? a.dl : Infinity;
+      const db = b.dl > 0 ? b.dl : Infinity;
+      if (da !== db) return da - db;
+      const aa = a.at > 0 ? a.at : Infinity;
+      const ab = b.at > 0 ? b.at : Infinity;
+      if (aa !== ab) return aa - ab;
+      return a.id.localeCompare(b.id, "pt-BR");
+    }
+    const ta = a.trAt || a.at || Infinity;
+    const tb = b.trAt || b.at || Infinity;
+    if (ta !== tb) return ta - tb;
+    return a.id.localeCompare(b.id, "pt-BR");
+  });
+
+  const sig = orders
+    .map(
+      (o) =>
+        `${o.id}|${o.t}|${o.st}|${o.dl || 0}|${o.at || 0}|${o.po || 0}|${o.tr || ""}|${o.trAt || 0}|${o.v || 0}|${o.items.map((it) => `${it.f}:${it.q}`).join(",")}`
+    )
+    .join(";");
+
+  return { orders, totalUnits, hash: hashString(sig) };
+}
+
+async function publishNodeToFirebase(firebaseUrl, nodePath, payload) {
+  const endpoint = `${normalizeFirebaseUrl(firebaseUrl)}/${nodePath}.json`;
+  const res = await fetchWithTimeout(endpoint, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`Erro HTTP ${res.status} ao enviar ${nodePath} para o Firebase`);
+  }
 }
 
 function buildItemsFromFulfillments(fulfillments) {
@@ -599,6 +824,58 @@ async function runSync(options = {}) {
       lastSyncAt = now;
     }
 
+    // Sincronização auxiliar: Disponível para retirada (PICKUP_READY)
+    let pickupReadyOrders = Number(prevState.pickupReadyOrders || 0);
+    let nextPickupHash = prevState.lastPickupHash || "";
+    if (config.includePickupReady !== false) {
+      try {
+        const pickupRaw = await fetchFulfillmentsByStatus(ctx, "PICKUP_READY");
+        const builtPickup = buildOrdersFromFulfillments(pickupRaw, "pickup");
+        pickupReadyOrders = builtPickup.orders.length;
+        nextPickupHash = builtPickup.hash;
+        if (force || nextPickupHash !== prevState.lastPickupHash) {
+          await publishNodeToFirebase(config.firebaseUrl, PICKUP_PATH, {
+            id: `linx-pickup-${ctx.locationId}-${nextPickupHash}`,
+            store: ctx.tradingName,
+            updatedAt: now,
+            updatedLabel: formatDateTimeBR(now),
+            orderCount: builtPickup.orders.length,
+            unitCount: builtPickup.totalUnits,
+            orders: builtPickup.orders.length ? builtPickup.orders : null,
+          });
+          lastSyncAt = now;
+        }
+      } catch (subErr) {
+        if (subErr && subErr.code === "AUTH_REQUIRED") throw subErr;
+      }
+    }
+
+    // Sincronização auxiliar: Em tratamento (TREATMENT)
+    let treatmentOrders = Number(prevState.treatmentOrders || 0);
+    let nextTreatmentHash = prevState.lastTreatmentHash || "";
+    if (config.includeTreatment !== false) {
+      try {
+        const treatmentRaw = await fetchTreatmentFulfillments(ctx);
+        const builtTreatment = buildOrdersFromFulfillments(treatmentRaw, "treatment");
+        treatmentOrders = builtTreatment.orders.length;
+        nextTreatmentHash = builtTreatment.hash;
+        if (force || nextTreatmentHash !== prevState.lastTreatmentHash) {
+          await publishNodeToFirebase(config.firebaseUrl, TREATMENT_PATH, {
+            id: `linx-treatment-${ctx.locationId}-${nextTreatmentHash}`,
+            store: ctx.tradingName,
+            updatedAt: now,
+            updatedLabel: formatDateTimeBR(now),
+            orderCount: builtTreatment.orders.length,
+            unitCount: builtTreatment.totalUnits,
+            orders: builtTreatment.orders.length ? builtTreatment.orders : null,
+          });
+          lastSyncAt = now;
+        }
+      } catch (subErr) {
+        if (subErr && subErr.code === "AUTH_REQUIRED") throw subErr;
+      }
+    }
+
     if (config.enabled) {
       const badgeColor =
         overdueOrders > 0
@@ -627,6 +904,8 @@ async function runSync(options = {}) {
       store: ctx.tradingName,
       waitingOrders,
       pickingOrders,
+      pickupReadyOrders,
+      treatmentOrders,
       overdueOrders,
       dueSoonOrders,
       skuCount: items.length,
@@ -635,6 +914,8 @@ async function runSync(options = {}) {
       lastSyncAt,
       nextCheckAt,
       lastHash: nextHash,
+      lastPickupHash: nextPickupHash,
+      lastTreatmentHash: nextTreatmentHash,
     });
   } catch (err) {
     const now = Date.now();
@@ -643,7 +924,10 @@ async function runSync(options = {}) {
       setBadge("!", "#d97706");
       return await saveState({
         status: "auth_required",
-        message: "Sessão expirada — faça login no Linx OMS",
+        message:
+          err.message && err.message !== "AUTH_REQUIRED"
+            ? err.message
+            : "Sessão expirada — faça login no Linx OMS",
         lastCheckAt: now,
         nextCheckAt,
       });
